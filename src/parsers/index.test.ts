@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { APPROVAL as HYUNDAI_APPROVAL } from "./__fixtures__/hyundai-card";
+import { WITHDRAWAL as KAKAOBANK_WITHDRAWAL } from "./__fixtures__/kakaobank";
 import { APPROVAL, NOT_KB } from "./__fixtures__/kb-card";
 import { parseSms } from "./index";
 
@@ -16,6 +17,12 @@ describe("parseSms", () => {
     const { parserId, result } = parseSms(HYUNDAI_APPROVAL, received);
     expect(parserId).toBe("hyundai-card");
     expect(result).toMatchObject({ kind: "approval", amount: 2600, issuer: "hyundai" });
+  });
+
+  it("카카오뱅크 출금 문자는 카카오뱅크 분석기가 맡는다", () => {
+    const { parserId, result } = parseSms(KAKAOBANK_WITHDRAWAL, received);
+    expect(parserId).toBe("kakaobank");
+    expect(result).toMatchObject({ kind: "approval", amount: 5200, issuer: "kakaobank" });
   });
 
   it("맡을 분석기가 없으면 parserId null, unknown", () => {

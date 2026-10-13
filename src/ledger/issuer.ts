@@ -1,4 +1,4 @@
-const ISSUERS: Record<string, string> = { kb: "국민카드", hyundai: "현대카드" };
+const ISSUERS: Record<string, string> = { kb: "국민카드", hyundai: "현대카드", kakaobank: "카카오뱅크" };
 
 /** 거래 줄 금액 아래에 보이는 결제 수단. 온누리상품권으로 표시했으면 그것, 직접 입력한 거래는 "직접 입력". */
 export function issuerLabel(issuer: string | null, kind: string, paidWith: string | null = null): string {
