@@ -1,0 +1,155 @@
+import { describe, expect, it } from "vitest";
+import type { AnchorId } from "./anchors";
+import type { Character } from "./character";
+import type { PetStage } from "./data";
+import { PetEngine } from "./engine";
+import type { Pt } from "./path";
+import type { Rig } from "./rig";
+
+const rig: Rig = { id: "t", parts: [{ id: "body", at: [0, 0], pivot: [5, 10], size: [10, 10], z: 0, img: "b" }] };
+const c: Character = {
+  id: "draco", element: "fire", rigs: { egg: rig, baby: rig },
+  clips: {
+    lift: { ms: 100, tracks: { body: [{ t: 0, y: 0 }, { t: 100, y: -10, ease: "linear" }] } },
+  },
+  scripts: {
+    up: { id: "up", steps: [{ do: "play", clip: "lift" }] },
+    go: { id: "go", steps: [{ do: "fly", to: "offscreen-right", ms: 100, clip: null }] },
+    hi: { id: "hi", steps: [{ do: "say", text: "안녕 {name}" }, { do: "wait", ms: 50 }] },
+    home: { id: "home", steps: [{ do: "fly", to: "rest", ms: 100, clip: null }] },
+    chain: { id: "chain", then: "up", steps: [{ do: "wait", ms: 10 }] },
+    grow: { id: "grow", steps: [{ do: "grow", to: "baby" }, { do: "signal", name: "hatched" }] },
+    burn: { id: "burn", steps: [{ do: "fx", fx: "flame", ms: 200, at: "limit-end", wait: false }, { do: "wait", ms: 10 }] },
+    lost: { id: "lost", steps: [{ do: "fly", to: "limit-card", ms: 100, clip: null }] },
+  },
+  fx: { flame: { draw: () => null } },
+  reactions: {}, shortReactions: {}, idles: {},
+  lines: { none: "", ok: "", caution: "", bad: "", over: "" },
+  returnTo: { baby: "home" }, flyClip: {},
+  rest: (stage: PetStage) => (stage === "egg" ? { to: "limit-end", scale: 1 } : { to: "perch", scale: 0.5 }),
+  restPose: () => ({}),
+  placeholder: () => null,
+};
+
+function setup(stage: PetStage = "egg") {
+  const spots: Partial<Record<AnchorId, Pt>> = { perch: { x: 100, y: 40 }, "limit-end": { x: 300, y: 200 }, "offscreen-right": { x: 500, y: 100 } };
+  const e = new PetEngine(c, stage, { name: "드라코" }, (id) => spots[id] ?? null, "ok", 0);
+  return { e, spots };
+}
+
+describe("PetEngine", () => {
+  it("일이 없으면 쉬는 자리에 있고 그리기를 멈춰도 된다", () => {
+    const { e } = setup();
+    expect(e.frame(0).pos).toEqual({ x: 300, y: 200 });
+    expect(e.busy()).toBe(false);
+  });
+
+  it("쉬는 자리에 붙어 있으면 스크롤로 자리가 바뀌어도 따라간다", () => {
+    const { e, spots } = setup();
+    e.frame(0);
+    spots["limit-end"] = { x: 300, y: 150 };
+    expect(e.frame(16).pos).toEqual({ x: 300, y: 150 });
+  });
+
+  it("대본 줄을 차례로 실행하고 then으로 이어 간다", () => {
+    const { e } = setup();
+    e.play(["chain"], 0);
+    expect(e.frame(0).scriptId).toBe("chain");
+    expect(e.frame(15).scriptId).toBe("up");
+    expect(e.frame(60).placed[0].m[5]).toBeLessThan(200 - 10);
+    const end = e.frame(200);
+    expect(end.scriptId).toBeNull();
+    expect(e.busy()).toBe(false);
+  });
+
+  it("날아가는 동안 도착 자리를 매 장면 다시 잰다", () => {
+    const { e, spots } = setup("baby");
+    e.play(["go"], 0);
+    const mid = e.frame(50).pos;
+    expect(mid.x).toBeGreaterThan(100);
+    expect(mid.x).toBeLessThan(500);
+    spots["offscreen-right"] = { x: 600, y: 100 };
+    expect(e.frame(99).pos.x).toBeGreaterThan(550);
+  });
+
+  it("대본이 끝났는데 쉬는 자리가 아니면 돌아가기 대본으로 돌아간다", () => {
+    const { e } = setup("baby");
+    e.play(["go"], 0);
+    e.frame(100);
+    expect(e.frame(101).scriptId).toBe("home");
+    const back = e.frame(250);
+    expect(back.pos).toEqual({ x: 100, y: 40 });
+    expect(back.scale).toBe(0.5);
+    expect(back.scriptId).toBeNull();
+    expect(e.atRest()).toBe(true);
+  });
+
+  it("끊고 이어 가기: 새 대본을 시작한 순간의 자세와 자리는 끊기 전과 같다", () => {
+    const { e } = setup();
+    e.play(["up"], 0);
+    const before = e.frame(50);
+    e.play(["go"], 50);
+    const after = e.frame(50);
+    expect(after.placed[0].m).toEqual(before.placed[0].m);
+    expect(after.pos).toEqual(before.pos);
+  });
+
+  it("날던 중에 끊기면 그 자리에 멈춰 서고, 다음 날기는 거기서 출발한다", () => {
+    const { e } = setup("baby");
+    e.play(["go"], 0);
+    const mid = e.frame(50).pos;
+    e.play(["up"], 50);
+    expect(e.frame(60).pos).toEqual(mid);
+  });
+
+  it("말풍선은 애칭을 채우고 1.8초 뒤 사라진다", () => {
+    const { e } = setup();
+    e.play(["hi"], 0);
+    expect(e.frame(0).bubble).toBe("안녕 드라코");
+    expect(e.frame(1900).bubble).toBeNull();
+  });
+
+  it("grow 단계는 단계와 쉬는 자리를 바꾸고, signal은 한 번만 꺼내진다", () => {
+    const { e } = setup("egg");
+    e.play(["grow"], 0);
+    e.frame(0);
+    expect(e.stage).toBe("baby");
+    expect(e.takeSignals()).toEqual(["hatched"]);
+    expect(e.takeSignals()).toEqual([]);
+  });
+
+  it("효과는 목표 자리를 매 장면 다시 재고, 끝나면 사라진다", () => {
+    const { e, spots } = setup();
+    e.play(["burn"], 0);
+    expect(e.frame(5).fx[0].target).toEqual({ x: 300, y: 200 });
+    spots["limit-end"] = { x: 300, y: 260 };
+    expect(e.frame(8).fx[0].target).toEqual({ x: 300, y: 260 });
+    e.frame(100);
+    expect(e.busy()).toBe(true);
+    expect(e.frame(201).fx).toEqual([]);
+    expect(e.busy()).toBe(false);
+  });
+
+  it("없는 자리로 날아가면 쉬는 자리로 간다", () => {
+    const { e } = setup();
+    e.play(["lost"], 0);
+    expect(e.frame(150).pos).toEqual({ x: 300, y: 200 });
+  });
+
+  it("정리하면(앱을 나갔다 옴·거래 화면) 하던 일을 버리고 쉬는 자리로", () => {
+    const { e } = setup("baby");
+    e.play(["go"], 0);
+    e.frame(50);
+    e.settle();
+    const f = e.frame(50);
+    expect(f.pos).toEqual({ x: 100, y: 40 });
+    expect(f.scriptId).toBeNull();
+    expect(e.busy()).toBe(false);
+  });
+
+  it("없는 대본 이름은 건너뛴다", () => {
+    const { e } = setup();
+    e.play(["nope", "up"], 0);
+    expect(e.frame(0).scriptId).toBe("up");
+  });
+});
