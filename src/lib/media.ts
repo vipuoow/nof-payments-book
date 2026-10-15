@@ -43,3 +43,23 @@ export function parseRange(header: string | null, size: number): { start: number
   if (start >= size || start > end) return "invalid";
   return { start, end };
 }
+
+const NAME = /^[a-z0-9-]+$/;
+
+/**
+ * 캐릭터 그림(설계 드라코 6장): media/characters/<캐릭터>/<파일>.webp.
+ * 이름은 영문 소문자·숫자·-만, 확장자는 .webp만 받아 경로를 바꿔 다른 파일을 읽는 일을 막는다. 아니면 null
+ */
+export function characterFile(character: string, file: string): string | null {
+  if (!NAME.test(character) || !file.endsWith(".webp") || !NAME.test(file.slice(0, -".webp".length))) return null;
+  return join("characters", character, file);
+}
+
+/** 그림 파일들의 주소(수정 시각을 붙여 오래 캐시). 하나라도 없거나 이름이 틀리면 null(반쯤 깨진 캐릭터를 띄우지 않는다) */
+export async function characterArt(dir: string, character: string, files: string[]): Promise<Record<string, string> | null> {
+  const paths = files.map((f) => characterFile(character, f));
+  if (paths.some((p) => p === null)) return null;
+  const versions = await Promise.all(paths.map((p) => mediaVersion(dir, p!)));
+  if (versions.some((v) => v === null)) return null;
+  return Object.fromEntries(files.map((f, i) => [f, `/media/characters/${character}/${f}?v=${versions[i]}`]));
+}

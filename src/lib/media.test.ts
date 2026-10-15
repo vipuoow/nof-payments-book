@@ -1,8 +1,8 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { MEDIA_FILES, mediaVersion, parseRange } from "./media";
+import { MEDIA_FILES, characterArt, characterFile, mediaVersion, parseRange } from "./media";
 
 describe("parseRange", () => {
   it("범위가 없으면 null(전체)", () => {
@@ -37,5 +37,30 @@ describe("mediaVersion", () => {
 describe("MEDIA_FILES", () => {
   it("영상과 멈춘 그림 두 파일만 내보낸다", () => {
     expect(Object.keys(MEDIA_FILES).sort()).toEqual(["landing.jpg", "landing.mp4"]);
+  });
+});
+
+describe("characterFile", () => {
+  it("영문 소문자·숫자·-와 .webp만 받는다", () => {
+    expect(characterFile("draco", "egg-base.webp")).toBe(join("characters", "draco", "egg-base.webp"));
+    const bad: Array<[string, string]> = [
+      ["draco", "../x.webp"], ["Draco", "a.webp"], ["draco", "a.png"], ["..", "a.webp"],
+      ["draco", ".webp"], ["draco", "a b.webp"], ["draco", "a.webp.webp"], ["dr/aco", "a.webp"],
+    ];
+    for (const [c, f] of bad) expect(characterFile(c, f)).toBeNull();
+  });
+});
+
+describe("characterArt", () => {
+  it("모두 있으면 주소에 수정 시각을 붙이고, 하나라도 없으면 null", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "media-"));
+    mkdirSync(join(dir, "characters", "draco"), { recursive: true });
+    writeFileSync(join(dir, "characters", "draco", "a.webp"), "x");
+    expect(await characterArt(dir, "draco", ["a.webp", "b.webp"])).toBeNull();
+    writeFileSync(join(dir, "characters", "draco", "b.webp"), "x");
+    const urls = await characterArt(dir, "draco", ["a.webp", "b.webp"]);
+    expect(urls!["a.webp"]).toMatch(/^\/media\/characters\/draco\/a\.webp\?v=\d+$/);
+    expect(urls!["b.webp"]).toMatch(/^\/media\/characters\/draco\/b\.webp\?v=\d+$/);
+    expect(await characterArt(dir, "draco", ["../a.webp"])).toBeNull();
   });
 });
