@@ -18,6 +18,10 @@ const MESSAGES: Record<string, string> = {
   not_found: "이미 지워졌거나 찾을 수 없어요.",
   delete_failed: "계정을 지우지 못했어요. 잠시 뒤 다시 시도해 주세요.",
   login_failed: "Google 로그인에 실패했습니다. 다시 시도해 주세요.",
+  pet_name_required: "애칭을 입력해 주세요.",
+  pet_name_too_long: "애칭은 10글자까지 쓸 수 있어요.",
+  pet_unknown: "아직 만날 수 없는 캐릭터예요.",
+  pet_growth_range: "부화도는 0~100 사이로 입력해 주세요.",
   no_profile: "초대받은 링크로 가입을 마쳐 주세요. 초대 링크가 없다면 가족이나 운영자에게 요청하세요.",
 };
 
@@ -25,6 +29,7 @@ const DB_ERROR_CODES = new Set([
   "not_authenticated", "not_allowed", "name_required", "name_too_long", "invite_invalid", "invite_used",
   "invite_expired", "invite_revoked", "service_full", "group_full", "already_in_group", "not_in_group",
   "confirm_mismatch", "operator_group", "operator_account", "in_group", "not_found",
+  "pet_name_required", "pet_name_too_long", "pet_unknown", "pet_growth_range",
 ]);
 
 export function errorMessage(code: string): string {
