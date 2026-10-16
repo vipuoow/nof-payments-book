@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
+import { useRef, type CSSProperties } from "react";
 import { limitView } from "@/ledger/budget";
 import { formatWon, type Member } from "@/ledger/summary";
 import { koWon } from "@/ledger/won";
@@ -30,7 +30,7 @@ export function SpendCard({
   function go(dir: -1 | 1) {
     const target = dir < 0 ? nav.prev : nav.next;
     settle();
-    if (target) switchTo(target.href, target.label);
+    if (target) switchTo(target.href, target.label, dir);
   }
   /** 끌던 자리에서 가운데로 미끄러져 돌아온다 */
   function settle() {
@@ -43,11 +43,11 @@ export function SpendCard({
     }
   }
   /** 달 링크: 주소는 그대로 두고(새 탭 등), 누르면 같은 방식으로 바꾼다 */
-  function linkTo(target: MonthLink) {
+  function linkTo(target: MonthLink, dir: -1 | 1) {
     return (e: React.MouseEvent) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
-      switchTo(target.href, target.label);
+      switchTo(target.href, target.label, dir);
     };
   }
   /** 끌기를 끝낸다. 뗀 바로 뒤의 클릭만 막고, 그 뒤 키보드로 링크를 여는 것은 막지 않는다. */
@@ -59,6 +59,7 @@ export function SpendCard({
   return (
     <section
       className="card spend-card !pb-4 !pt-4"
+      data-pet-anchor="limit-card"
       aria-busy={pending ? true : undefined}
       onPointerDown={(e) => { drag.current = { x: e.clientX, y: e.clientY, dx: 0, on: false }; dragged.current = false; }}
       // 밀다가 손을 뗀 곳이 달 링크여도 눌린 것으로 치지 않는다
@@ -97,10 +98,10 @@ export function SpendCard({
         <div className="grid grid-cols-[4rem_1fr_4rem] items-center text-[13px]">
           {pending
             ? <span aria-hidden />
-            : <Link href={nav.prev.href} scroll={false} onClick={linkTo(nav.prev)} aria-label="이전 달" className="text-muted">‹ {nav.prev.month}월</Link>}
+            : <Link href={nav.prev.href} scroll={false} onClick={linkTo(nav.prev, -1)} aria-label="이전 달" className="text-muted">‹ {nav.prev.month}월</Link>}
           <h1 className="text-center text-[15px] font-bold">{pending ?? nav.label}</h1>
           {nav.next && !pending
-            ? <Link href={nav.next.href} scroll={false} onClick={linkTo(nav.next)} aria-label="다음 달" className="text-right text-muted">{nav.next.month}월 ›</Link>
+            ? <Link href={nav.next.href} scroll={false} onClick={linkTo(nav.next, 1)} aria-label="다음 달" className="text-right text-muted">{nav.next.month}월 ›</Link>
             : <span aria-hidden />}
         </div>
         {pending ? (
@@ -116,19 +117,22 @@ export function SpendCard({
             <p data-testid="family-total" className="spend-total tabular truncate whitespace-nowrap">
               <b>{formatWon(total)}원</b> 썼어요
             </p>
-            <p className="tabular mt-1 truncate whitespace-nowrap text-xs text-muted">
+            <p className="spend-members tabular mt-1 truncate whitespace-nowrap text-xs text-muted">
               {byMember.map((m) => `${m.name} ${formatWon(m.amount)}원`).join(" | ")}
             </p>
             {view && (
               <div
-                data-testid="budget-total" role="meter" aria-label="한도 사용" aria-valuemin={0} aria-valuemax={100}
+                data-testid="budget-total" data-pet-bar role="meter" aria-label="한도 사용" aria-valuemin={0} aria-valuemax={100}
                 aria-valuenow={Math.round(view.fill * 100)} aria-valuetext={view.label}
                 className={`spend-bar ${view.tight ? "tight" : ""}`}
+                style={{ "--fill": `${view.fill * 100}%` } as CSSProperties}
               >
                 <i style={{ width: `${view.fill * 100}%` }} />
                 <span className="spend-rest" style={view.tight ? { right: `calc(${(1 - view.fill) * 100}% + 10px)` } : undefined}>
                   {view.label}
                 </span>
+                {/* 가계부 친구 자리: 막대 오른쪽 끝(한도 선) */}
+                <span data-pet-anchor="limit-end" aria-hidden className="pointer-events-none absolute right-0 top-0 h-full w-0" />
               </div>
             )}
           </div>

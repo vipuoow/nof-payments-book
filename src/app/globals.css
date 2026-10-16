@@ -207,13 +207,41 @@ main { transition: transform .45s cubic-bezier(.2,.8,.2,1), filter .45s; transfo
 .spend-total { margin-top: 2px; font-size: 15px; font-weight: 600; line-height: 1.2; }
 .spend-total b { font-size: 27px; font-weight: 800; letter-spacing: -.03em; color: var(--lv-t); margin-right: 3px; }
 .spend-bar { position: relative; height: 22px; margin-top: 14px; border-radius: 99px; background: var(--line); overflow: hidden; }
-.spend-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: var(--lv); transition: width .5s cubic-bezier(.2,.8,.2,1); }
+.spend-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: var(--lv); transition: width .5s cubic-bezier(.2,.8,.2,1), translate .25s ease-out; }
 .spend-rest { position: absolute; right: 10px; top: 0; bottom: 0; display: flex; align-items: center; font-size: 11.5px; font-weight: 700; color: var(--lv-t); white-space: nowrap; }
 .spend-bar.tight .spend-rest { color: #fff; }
 .spend[data-level="caution"] .spend-bar.tight .spend-rest { color: #3d2a00; }
 /* 어둡게 모드의 막대 색은 밝아서 흰 글자가 잘 안 읽힌다 → 진한 글자 */
 [data-theme="dark"] .spend-bar.tight .spend-rest { color: #1a0f14; }
 @media (prefers-reduced-motion: reduce) { .spend-bar i { transition: none; } }
+
+/* 가계부 친구 신호(설계 드라코 4-1 ④): 막대 밀림(--pet-push px)과 끝 그을림(--pet-scorch 0~1). 캐릭터는 값만 바꾸고 막대가 스스로 그린다 */
+.spend-bar i { translate: calc(var(--pet-push, 0) * -1px) 0; }
+.spend-bar::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: calc(var(--fill, 0%) - 20px); width: 24px; border-radius: 99px;
+  background: radial-gradient(closest-side, rgb(50 24 10 / .6), transparent);
+  opacity: var(--pet-scorch, 0); transition: opacity 2.5s ease-out; pointer-events: none;
+}
+.spend-bar[data-pet-scorching]::after { transition-duration: .3s; }
+/* 캐릭터가 겹칠 수 있는 한도 카드 오른쪽: 쓴 돈·사람별 줄에 캐릭터 폭만큼 여백(카드 크기는 그대로) */
+main[data-pet] .spend-total, main[data-pet] .spend-members { padding-right: 40px; }
+
+/* 가계부 친구 그림판(설계 드라코 4-2): 화면 전체에 고정, 캐릭터 자리(.pet-hit)만 누를 수 있다 */
+.pet-stage { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+.pet-stage[hidden] { display: none; }
+.pet-stage svg { width: 100%; height: 100%; overflow: visible; }
+.pet-hit { pointer-events: all; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+.pet-hit:focus-visible { stroke: var(--accent); stroke-width: 2; }
+.pet-bubble {
+  position: absolute; transform: translate(-50%, calc(-100% - 8px)); max-width: min(240px, calc(100vw - 32px));
+  padding: 7px 11px; border-radius: 14px; background: var(--surface); color: var(--foreground); box-shadow: var(--card-shadow), 0 0 0 1px var(--line);
+  font-size: 12.5px; line-height: 1.4; text-wrap: balance; text-align: center;
+}
+.pet-bubble b { margin-right: 4px; color: var(--accent); }
+.pet-bubble::after {
+  content: ""; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; background: inherit;
+  transform: translateX(-50%) rotate(45deg); box-shadow: 1px 1px 0 var(--line);
+}
 /* 달을 바꾸는 동안의 자리표시: 옅게 반짝이는 막대 */
 .skel i { display: block; height: 14px; border-radius: 8px;
   background: linear-gradient(90deg, var(--line) 25%, color-mix(in srgb, var(--line) 35%, var(--surface)) 50%, var(--line) 75%);

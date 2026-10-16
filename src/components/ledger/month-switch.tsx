@@ -6,10 +6,12 @@ import { createContext, use, useEffect, useRef, useState, useTransition, type Re
 type Switch = {
   /** 바꾸는 중인 달 이름(예: "2026년 9월"). 바꾸는 중이 아니면 null */
   pending: string | null;
-  go: (href: string, label: string) => void;
+  /** 바꾸는 중인 방향: -1 지난달, 1 다음 달, 0 모름(바꾸는 중이 아니면 0). 가계부 친구가 그쪽으로 날아간다 */
+  dir: -1 | 0 | 1;
+  go: (href: string, label: string, dir?: -1 | 1) => void;
 };
 
-const Ctx = createContext<Switch>({ pending: null, go: () => {} });
+const Ctx = createContext<Switch>({ pending: null, dir: 0, go: () => {} });
 export const useMonthSwitch = () => use(Ctx);
 
 /**
@@ -21,11 +23,13 @@ export function MonthSwitch({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [isPending, start] = useTransition();
   const [target, setTarget] = useState<string | null>(null);
-  const go = (href: string, label: string) => {
+  const [dir, setDir] = useState<-1 | 0 | 1>(0);
+  const go = (href: string, label: string, d?: -1 | 1) => {
     setTarget(label);
+    setDir(d ?? 0);
     start(() => router.push(href, { scroll: false }));
   };
-  return <Ctx value={{ pending: isPending ? target : null, go }}>{children}</Ctx>;
+  return <Ctx value={{ pending: isPending ? target : null, dir: isPending ? dir : 0, go }}>{children}</Ctx>;
 }
 
 /** 바꾸던 달의 데이터가 도착하면 그 요소를 부드럽게 나타나게 한다 */
