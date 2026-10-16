@@ -85,8 +85,13 @@ export default function PetStage({ pet, mood, art, intro = null, lab = false, on
     }
   }
 
+  /** 본 장면 기록. 서버에 못 남겨도 다음에 다시 보일 뿐이라 조용히 넘긴다 */
+  function markSeen(stage: PetStage) {
+    markPetSeenAction(stage).catch(() => {});
+  }
+
   function onSignal(name: string) {
-    if (name === "hatched") void markPetSeenAction(engine.current!.stage);
+    if (name === "hatched") markSeen(engine.current!.stage);
   }
 
   function scheduleIdle() {
@@ -104,9 +109,11 @@ export default function PetStage({ pet, mood, art, intro = null, lab = false, on
     for (const s of e.takeSignals()) onSignal(s);
     writeBar(f);
     const head = f.points.head;
+    // 말풍선(가운데 맞춤, 최대 너비 min(240px, 화면−32px))이 화면 양옆 16px 안에 들게
+    const half = Math.min(240, window.innerWidth - 32) / 2 + 16;
     setView({
       frame: f, stage: e.stage, first: first.current,
-      bubble: { x: Math.min(Math.max(head.x, 100), window.innerWidth - 100), y: head.y - 22 * f.scale },
+      bubble: { x: Math.min(Math.max(head.x, half), window.innerWidth - half), y: head.y - 22 * f.scale },
     });
     onFrame?.(now);
     if (e.busy()) {
@@ -174,7 +181,7 @@ export default function PetStage({ pet, mood, art, intro = null, lab = false, on
       // 동작 줄이기: 부화 장면 없이 바로 아기로, 본 것으로 기록
       if (needsHatch(pet)) {
         e.grow(pet.stage);
-        void markPetSeenAction(pet.stage);
+        markSeen(pet.stage);
       }
       kick();
     } else run(plan({ kind: "open", intro }));

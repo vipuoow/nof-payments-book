@@ -56,6 +56,12 @@ test("알을 누르면 부화도와 남은 날을 말풍선으로 알려 준다"
   await egg(page).click();
   await expect(page.getByTestId("pet-bubble")).toContainText(eggBubble({ growth: 40, metAt: data!.met_at }, new Date()));
   await expect(page.getByTestId("pet-bubble")).toContainText("드라코");
+  // 오른쪽 끝의 알이어도 말풍선은 화면 안에, 좁게 접히지 않는다
+  const b = (await page.getByTestId("pet-bubble").boundingBox())!;
+  const vw = page.viewportSize()!.width;
+  expect(b.x).toBeGreaterThanOrEqual(0);
+  expect(b.x + b.width).toBeLessThanOrEqual(vw);
+  expect(b.width).toBeGreaterThan(160);
 });
 
 test("그림판이 달 넘기기·거래 열기를 막지 않고, 거래 화면 동안 숨는다", async ({ page, context }) => {

@@ -93,7 +93,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       {!setup.meConnected && <NotConnectedBanner />}
       <MonthSwitch>
       {pet && art !== "missing" && (
-        <PetLayer pet={pet} mood={moodOf(sum.total, limit)} art={art} intro={sp.met === "1" ? "met" : null} />
+        <PetLayer key={`${pet.character}:${pet.stage}:${pet.nickname}`} pet={pet} mood={moodOf(sum.total, limit)} art={art} intro={sp.met === "1" ? "met" : null} />
       )}
       <SpendCard
         nav={{

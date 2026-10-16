@@ -234,9 +234,9 @@ main[data-pet] .spend-total, main[data-pet] .spend-members { padding-right: 40px
 .pet-hit { pointer-events: all; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
 .pet-hit:focus-visible { stroke: var(--accent); stroke-width: 2; }
 .pet-bubble {
-  position: absolute; transform: translate(-50%, calc(-100% - 8px)); max-width: min(240px, calc(100vw - 32px));
+  position: absolute; transform: translate(-50%, calc(-100% - 8px)); width: max-content; max-width: min(240px, calc(100vw - 32px));
   padding: 7px 11px; border-radius: 14px; background: var(--surface); color: var(--foreground); border: 1px solid var(--line); box-shadow: var(--card-shadow);
-  font-size: 12.5px; line-height: 1.4; text-wrap: balance; text-align: center;
+  font-size: 12.5px; line-height: 1.4; text-wrap: balance; text-align: center; word-break: keep-all;
 }
 .pet-bubble b { margin-right: 4px; color: var(--accent); }
 .pet-bubble::after {
