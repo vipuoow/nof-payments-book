@@ -57,8 +57,8 @@ export type Character = {
   rest: (stage: PetStage, mood: Mood) => { to: AnchorId; scale: number };
   /** 쉴 때 기본 자세(알의 금 단계 등) */
   restPose: (stage: PetStage, growth: number) => Pose;
-  /** 그림 파일이 없을 때 쓰는 임시 그림(코드로 그린 도형) */
   /** 따라오는 움직임(꼬리·날개·머리 스프링). 없으면 쓰지 않는다 */
   follow?: FollowSpec;
+  /** 그림 파일이 없을 때 쓰는 임시 그림(코드로 그린 도형) */
   placeholder: (img: string, w: number, h: number) => ReactNode;
 };

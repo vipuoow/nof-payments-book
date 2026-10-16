@@ -172,9 +172,11 @@ export class PetEngine {
     const dt = this.lastNow === null ? 0 : now - this.lastNow;
     this.lastNow = now;
     const swing = this.follow.step(dt, pos);
-    for (const [part, deg] of Object.entries(swing)) {
+    for (const part of Object.keys(swing.h)) {
+      // 가로 쏠림은 몸이 뒤집히면 같이 뒤집고, 세로 쏠림은 화면 기준 그대로 둔다
+      const deg = swing.h[part] * this.facing + swing.v[part];
       if (!deg) continue;
-      pose = { ...pose, [part]: { ...pose[part], rot: (pose[part]?.rot ?? 0) + deg * this.facing } };
+      pose = { ...pose, [part]: { ...pose[part], rot: (pose[part]?.rot ?? 0) + deg } };
     }
     this.lastPose = pose;
 
@@ -271,6 +273,7 @@ export class PetEngine {
         break;
       }
       case "place":
+        this.follow.reseed(this.where(this.target(step.to, step.dx, step.dy)));
         this.attach = this.target(step.to, step.dx, step.dy);
         if (step.scale !== undefined) this.scale = step.scale;
         break;

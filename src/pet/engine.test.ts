@@ -38,6 +38,37 @@ function setup(stage: PetStage = "egg") {
 }
 
 describe("PetEngine", () => {
+  it("뒤집혀도(facing -1) 세로 쏠림의 부품 회전은 그대로, 가로 쏠림은 거울처럼 뒤집힌다", () => {
+    const wing = { body: { k: 200, damp: 13, gain: 0.02, gainY: 0.04, max: 18 } };
+    const withWing: Character = {
+      ...c, follow: wing,
+      scripts: {
+        ...c.scripts,
+        down: { id: "down", steps: [{ do: "face", dir: 1 }, { do: "fly", to: "limit-card", ms: 100, clip: null }] },
+        downL: { id: "downL", steps: [{ do: "face", dir: -1 }, { do: "fly", to: "limit-card", ms: 100, clip: null }] },
+        left: { id: "left", steps: [{ do: "face", dir: -1 }, { do: "fly", to: "offscreen-right", ms: 100, clip: null }] },
+        right: { id: "right", steps: [{ do: "face", dir: 1 }, { do: "fly", to: "offscreen-right", ms: 100, clip: null }] },
+      },
+    };
+    // 부품 자체 회전각: 몸 행렬의 [m0,m1]에서 뒤집힘(facing)을 풀어 읽는다
+    const rot = (id: string, from: Pt, to: Pt) => {
+      const spots: Partial<Record<AnchorId, Pt>> = { "limit-end": from, "limit-card": to, "offscreen-right": to };
+      const e = new PetEngine(withWing, "egg", { name: "d" }, (a) => spots[a] ?? null, "ok", 0);
+      e.frame(0);
+      e.play([id], 0);
+      let f = e.frame(0);
+      for (let t = 16; t <= 64; t += 16) f = e.frame(t);
+      return Math.atan2(f.placed[0].m[1], f.placed[0].m[0] * f.facing);
+    };
+    const v = rot("down", { x: 0, y: 0 }, { x: 0, y: 200 });
+    const vL = rot("downL", { x: 0, y: 0 }, { x: 0, y: 200 });
+    expect(Math.abs(v)).toBeGreaterThan(0.01);
+    expect(vL).toBeCloseTo(v, 5);
+    const h = rot("right", { x: 0, y: 0 }, { x: 200, y: 0 });
+    const hL = rot("left", { x: 200, y: 0 }, { x: 0, y: 0 });
+    expect(Math.abs(h)).toBeGreaterThan(0.01);
+    expect(Math.abs(hL)).toBeGreaterThan(0.01);
+  });
   it("follow가 있으면 날아가는 동안 그 부품에 회전이 더해지고, 출렁임이 끝날 때까지 busy", () => {
     const withFollow = { ...c, follow: { body: { k: 180, damp: 14, gain: 0.04, max: 25 } } };
     const spots: Partial<Record<AnchorId, Pt>> = { "limit-end": { x: 0, y: 200 }, "offscreen-right": { x: 500, y: 200 } };
