@@ -89,7 +89,12 @@ export function TxRows({
               const manual = t.kind === "manual";
               const x = offset(t);
               return (
-                <li key={t.id} className="lx-swipe border-line [&+&]:border-t" data-swipe-id={t.id}>
+                <li
+                  key={t.id} className="lx-swipe border-line [&+&]:border-t" data-swipe-id={t.id}
+                  // 드라코 둘러보기 대상(취소된 결제는 빼고)과 금액
+                  data-pet-tx={t.cancelled ? undefined : ""}
+                  data-amount={t.cancelled ? undefined : t.amount}
+                >
                   {manual && x < 0 && (
                     <button type="button" className="lx-trash" onClick={() => onAskDelete(t.id)}>지우기</button>
                   )}

@@ -1,128 +1,158 @@
 import { expect, test, type Page } from "@playwright/test";
-import { eggBubble } from "@/pet/rules";
 import { adminClient } from "../tests/helpers/db";
-import { petGroup, petSettled as settled, petStage as stage, readyGroupFixture, signIn } from "./support";
+import { petGroup, petStage as stage, readyGroupFixture, signIn } from "./support";
 
 const db = adminClient();
-const egg = (page: Page) => page.getByRole("button", { name: "드라코 알" });
+const call = (page: Page) => page.getByRole("button", { name: "드라코 부르기" });
+const monthStart = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`; };
 
-/** 알이 한도 막대 오른쪽 끝 바로 위에 있다 */
-async function expectEggOnBarEnd(page: Page) {
-  await expect.poll(async () => {
-    const bar = await page.getByTestId("budget-total").boundingBox();
-    const e = await egg(page).boundingBox();
-    if (!bar || !e) return "없음";
-    const dx = Math.abs(e.x + e.width / 2 - (bar.x + bar.width - 18));
-    const cy = e.y + e.height / 2;
-    return dx < 12 && cy > bar.y - 40 && cy < bar.y + 4 ? "막대 끝" : `dx=${dx.toFixed(1)} cy=${cy.toFixed(1)} bar.y=${bar.y.toFixed(1)}`;
-  }).toBe("막대 끝");
+/** 부화를 본 아기 드라코 + 이번 달 한도 100만 원 + 결제(amounts, 위에서부터 최근 순) */
+async function babyHome(label: string, amounts: number[]) {
+  const g = await petGroup(label, { stage: "baby", growth: 100, met_at: new Date(Date.now() - 40 * 86_400_000).toISOString() });
+  await db.from("profiles").update({ pet_seen_stage: "baby" }).in("user_id", [g.owner.userId, g.member.userId]);
+  await db.from("budgets").insert({ group_id: g.groupId, category_id: null, month: monthStart(), amount: 1_000_000 });
+  const now = Date.now();
+  if (amounts.length) {
+    await db.from("transactions").insert(amounts.map((amount, i) => ({
+      group_id: g.groupId, user_id: g.owner.userId, kind: "manual", amount, merchant: `가게 ${i}`,
+      occurred_at: new Date(now - (i + 1) * 60_000).toISOString(),
+    })));
+  }
+  return g;
 }
+const out = (page: Page) => stage(page).getAttribute("data-pet-out");
+const homeIn = (page: Page) => expect(stage(page)).toHaveAttribute("data-pet-out", "no", { timeout: 30_000 });
 
-test("캐릭터가 없으면 홈에 그림판이 없다", async ({ page, context }) => {
-  const g = await readyGroupFixture("e2e-pet-none");
+test("캐릭터가 없거나 알이면 홈에 부르기 버튼도 그림판도 없다", async ({ page, context }) => {
+  const none = await readyGroupFixture("e2e-pet-none");
+  await signIn(context, none.owner.email);
+  await page.goto("/");
+  await expect(page.getByTestId("family-total")).toBeVisible();
+  await expect(call(page)).toHaveCount(0);
+  await page.waitForTimeout(1200);
+  await expect(stage(page)).toHaveCount(0);
+
+  const egg = await petGroup("e2e-pet-egg-home");
+  await context.clearCookies();
+  await signIn(context, egg.owner.email);
+  await page.goto("/");
+  await expect(page.getByTestId("family-total")).toBeVisible();
+  await expect(call(page)).toHaveCount(0);
+});
+
+test("부화 조건을 채웠는데 아직 장면을 안 봤으면 메뉴와 '상태 보러가기'에 점, 부르기 버튼은 아직 없다", async ({ page, context }) => {
+  const g = await petGroup("e2e-pet-dot", { stage: "baby", growth: 100, met_at: new Date(Date.now() - 40 * 86_400_000).toISOString() });
   await signIn(context, g.owner.email);
   await page.goto("/");
   await expect(page.getByTestId("family-total")).toBeVisible();
-  await page.waitForTimeout(1500);
-  await expect(stage(page)).toHaveCount(0);
-  expect(await page.locator("main").getAttribute("data-pet")).toBeNull();
+  await expect(call(page)).toHaveCount(0);
+  // <summary>는 Playwright에서 정해진 역할이 없어 접근 이름(aria-label)으로 찾는다
+  await page.getByLabel("메뉴 (새 소식)", { exact: true }).click();
+  const room = page.getByRole("link", { name: "상태 보러가기", exact: true });
+  await expect(room).toBeVisible();
+  await expect(room.locator(".notice-dot")).toHaveCount(1);
 });
 
-test("알은 한도 막대 끝에 놓이고, 스크롤해도 막대 끝에 붙어 있다", async ({ page, context }) => {
-  const g = await petGroup("e2e-pet-egg");
-  const now = Date.now();
-  await db.from("transactions").insert(Array.from({ length: 30 }, (_, i) => ({
-    group_id: g.groupId, user_id: g.owner.userId, kind: "manual", amount: 1000, merchant: `가게 ${i}`,
-    occurred_at: new Date(now - (i + 1) * 60_000).toISOString(),
-  })));
+test("부르기: 나와서 반응하고, 화면을 맨 아래까지 둘러보며 큰 결제에서 멈춰 불을 뿜고, 맨 위로 돌아와 버튼에 들어간다", async ({ page, context }) => {
+  test.setTimeout(90_000);
+  // 큰 결제(10만 원 이상) 2건을 목록 가운데쯤에 둔다
+  const amounts = Array.from({ length: 24 }, (_, i) => (i === 6 ? 300_000 : i === 15 ? 150_000 : 3_000));
+  const g = await babyHome("e2e-pet-call", amounts);
   await signIn(context, g.owner.email);
   await page.goto("/");
-  await expect(page.locator("main")).toHaveAttribute("data-pet", "");
-  await settled(page);
-  await expect(stage(page)).toHaveAttribute("data-pet-first", "egg-ok");
-  // 알은 공통 그림(common)으로 그린다(테스트 서버는 playwright.config.ts의 테스트용 그림 폴더를 읽는다)
-  await expect(stage(page).locator('image[href^="/media/characters/common/egg-base.webp?v="]')).toHaveCount(1);
-  await expectEggOnBarEnd(page);
-  // 휴대폰 WebKit은 마우스 휠을 못 쓴다: 실제 스크롤 이벤트가 나는 scrollBy로
-  await page.evaluate(() => window.scrollBy(0, 160));
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(50);
-  await expectEggOnBarEnd(page);
+  await expect(call(page)).toBeVisible();
+  await homeIn(page);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+  await call(page).click();
+  await expect(stage(page)).toHaveAttribute("data-pet-out", "yes");
+  await expect(stage(page)).toHaveAttribute("data-pet-script", "browse-big-0", { timeout: 15_000 });
+  await expect(page.locator("[data-pet-tx][data-pet-scorching]")).toHaveCount(1, { timeout: 10_000 });
+  await expect(page.locator("[data-pet-tx][data-pet-scorching]")).toContainText("300,000");
+  await expect(stage(page)).toHaveAttribute("data-pet-script", "browse-big-1", { timeout: 15_000 });
+  await expect(stage(page)).toHaveAttribute("data-pet-script", "browse-end", { timeout: 15_000 });
+  // 맨 아래까지 내려간다
+  await expect.poll(() => page.evaluate(() => Math.round(document.documentElement.scrollHeight - window.innerHeight - window.scrollY)), { timeout: 10_000 }).toBeLessThan(4);
+  await homeIn(page);
+  expect(await page.evaluate(() => window.scrollY)).toBeLessThan(4);
+  await expect(page.locator("[data-pet-scorching]")).toHaveCount(0);
 });
 
-test("알을 누르면 부화도와 남은 날을 말풍선으로 알려 준다", async ({ page, context }) => {
-  const g = await petGroup("e2e-pet-tap", { growth: 40 });
-  const { data } = await db.from("group_pets").select("met_at").eq("group_id", g.groupId).single();
+test("둘러보는 중 화면을 직접 만지면 자동 스크롤이 멈추고 드라코는 버튼으로 돌아간다(화면은 그 자리)", async ({ page, context }) => {
+  test.setTimeout(60_000);
+  const g = await babyHome("e2e-pet-touch", Array.from({ length: 30 }, () => 2_000));
   await signIn(context, g.owner.email);
   await page.goto("/");
-  await settled(page);
-  await egg(page).click();
-  await expect(page.getByTestId("pet-bubble")).toContainText(eggBubble({ growth: 40, metAt: data!.met_at }, new Date()));
-  await expect(page.getByTestId("pet-bubble")).toContainText("드라코");
-  // 오른쪽 끝의 알이어도 말풍선은 화면 안에, 좁게 접히지 않는다
-  const b = (await page.getByTestId("pet-bubble").boundingBox())!;
-  const vw = page.viewportSize()!.width;
-  expect(b.x).toBeGreaterThanOrEqual(0);
-  expect(b.x + b.width).toBeLessThanOrEqual(vw);
-  expect(b.width).toBeGreaterThan(160);
+  await homeIn(page);
+  await call(page).click();
+  await expect(stage(page)).toHaveAttribute("data-pet-script", "browse-end", { timeout: 15_000 });
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
+  await page.evaluate(() => window.dispatchEvent(new Event("touchstart")));
+  const y = await page.evaluate(() => window.scrollY);
+  await expect(stage(page)).toHaveAttribute("data-pet-script", "go-home", { timeout: 3_000 });
+  await homeIn(page);
+  expect(Math.abs((await page.evaluate(() => window.scrollY)) - y)).toBeLessThan(40);
 });
 
-test("그림판이 달 넘기기·거래 열기를 막지 않고, 거래 화면 동안 숨는다", async ({ page, context }) => {
-  const g = await petGroup("e2e-pet-through");
-  await db.from("transactions").insert({
-    group_id: g.groupId, user_id: g.owner.userId, kind: "manual", amount: 4500, merchant: "드라코 카페",
-    occurred_at: new Date(Date.now() - 60_000).toISOString(),
-  });
+test("결제가 하나도 없으면 둘러보지 않고 반응만 한 뒤 버튼으로", async ({ page, context }) => {
+  const g = await babyHome("e2e-pet-empty", []);
   await signIn(context, g.owner.email);
   await page.goto("/");
-  await settled(page);
+  await homeIn(page);
+  await call(page).click();
+  await expect(stage(page)).toHaveAttribute("data-pet-out", "yes");
+  await expect(stage(page)).toHaveAttribute("data-pet-script", "go-home", { timeout: 15_000 });
+  await homeIn(page);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
 
-  await page.getByText("드라코 카페").click();
-  const detail = page.getByRole("dialog", { name: "거래 상세" });
-  await expect(detail).toBeVisible();
+test("달 넘기기: 숨어 있어도 드라코가 나와 카드를 끌어 넘기고, 연달아 넘겨도 끝에는 버튼에 들어가 있다", async ({ page, context }) => {
+  test.setTimeout(60_000);
+  const g = await babyHome("e2e-pet-month", [5_000]);
+  await signIn(context, g.owner.email);
+  await page.goto("/");
+  await homeIn(page);
+  const card = page.locator('[data-pet-anchor="limit-card"]');
+  await page.getByRole("link", { name: "이전 달", exact: true }).click();
+  await expect(stage(page)).toHaveAttribute("data-pet-script", "month-grab-left", { timeout: 5_000 });
+  await expect.poll(async () => Number(await card.evaluate((el) => getComputedStyle(el).getPropertyValue("--pet-pull") || "0"))).toBeGreaterThan(5);
+  await page.getByRole("link", { name: "이전 달", exact: true }).click();
+  await page.getByRole("link", { name: "다음 달", exact: true }).click();
+  await homeIn(page);
+  expect(Number(await card.evaluate((el) => getComputedStyle(el).getPropertyValue("--pet-pull") || "0"))).toBe(0);
+});
+
+test("그림판 코드가 불러지기 전에 눌러도 부르기가 버려지지 않는다", async ({ page, context }) => {
+  const g = await babyHome("e2e-pet-early", [5_000]);
+  await signIn(context, g.owner.email);
+  await page.goto("/");
+  await call(page).click(); // 홈이 뜨자마자
+  await expect(stage(page)).toHaveAttribute("data-pet-out", "yes", { timeout: 10_000 });
+});
+
+test("그림판이 결제 줄·달 링크 누르기를 막지 않고, 거래 화면 동안 숨는다", async ({ page, context }) => {
+  const g = await babyHome("e2e-pet-through", [4_500]);
+  await signIn(context, g.owner.email);
+  await page.goto("/");
+  await homeIn(page);
+  await call(page).click();
+  await expect(stage(page)).toHaveAttribute("data-pet-out", "yes");
+  await page.getByTestId("tx-row").first().click({ trial: true }); // 다른 요소가 가로채면 실패
+  await page.getByTestId("tx-row").first().click();
+  await expect(page.getByRole("dialog", { name: "거래 상세" })).toBeVisible();
   await expect(stage(page)).toBeHidden();
-  await detail.getByRole("button", { name: "닫기", exact: true }).click();
-  await expect(detail).toHaveCount(0);
-  await expect(stage(page)).toBeVisible();
-  await expectEggOnBarEnd(page);
-
-  // 달을 연달아 넘겨도 알은 막대 끝으로 돌아온다
-  const label = page.locator(".spend-card h1");
-  const before = (await label.textContent())!;
-  await page.getByRole("link", { name: "이전 달" }).click();
-  await expect(label).not.toHaveText(before);
-  await page.getByRole("link", { name: "다음 달" }).click();
-  await expect(label).toHaveText(before);
-  await settled(page);
-  await expectEggOnBarEnd(page);
-});
-
-test("한도가 없으면 알은 카드 오른쪽에 놓이고 반응하지 않는다", async ({ page, context }) => {
-  const g = await petGroup("e2e-pet-nolimit");
-  await db.from("budgets").insert({ group_id: g.groupId, category_id: null, month: "2001-01-01", amount: 0 });
-  await signIn(context, g.owner.email);
-  await page.goto("/");
-  await expect(page.getByTestId("budget-total")).toHaveCount(0);
-  await settled(page);
-  await expect(stage(page)).toHaveAttribute("data-pet-first", "none");
-  const card = (await page.locator(".spend-card").boundingBox())!;
-  const e = (await egg(page).boundingBox())!;
-  expect(e.x + e.width).toBeLessThanOrEqual(card.x + card.width + 4);
-  expect(e.y).toBeGreaterThan(card.y + 40);
-  await page.getByRole("link", { name: "이전 달" }).click();
-  await expect(page.locator(".spend-card h1")).not.toHaveText("");
 });
 
 test.describe("동작 줄이기", () => {
   test.use({ reducedMotion: "reduce" });
-  test("움직이지 않고 막대 끝에 가만히 있고, 누르면 말풍선만", async ({ page, context }) => {
-    const g = await petGroup("e2e-pet-still");
+  test("부르기는 말풍선만(큰 결제 수), 스크롤하지 않는다", async ({ page, context }) => {
+    const g = await babyHome("e2e-pet-still", [300_000, 2_000, 150_000]);
     await signIn(context, g.owner.email);
     await page.goto("/");
     await expect(stage(page)).toHaveAttribute("data-pet-motion", "still", { timeout: 15_000 });
-    await expect(stage(page)).toHaveAttribute("data-pet-first", "none");
-    await expectEggOnBarEnd(page);
-    await egg(page).click();
-    await expect(page.getByTestId("pet-bubble")).toContainText("부화도 0%");
-    await expect(stage(page)).toHaveAttribute("data-pet-script", "idle");
+    await call(page).click();
+    await expect(page.getByTestId("pet-bubble")).toContainText("이번 달 큰 결제 2건이 있어요");
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    expect(await out(page)).toBe("no");
   });
 });

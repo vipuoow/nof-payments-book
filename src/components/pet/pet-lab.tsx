@@ -109,7 +109,7 @@ export function PetLab({ art }: { art: Record<string, string> | null }) {
         {clips.map((id) => <button key={id} type="button" disabled={!ready} className={chip} onClick={() => ref.current?.play(id)}>{id}</button>)}
       </div>
 
-      <PetStage key={`${stage}-${growth}`} ref={attach} pet={pet} mood={mood} art={art} lab onFrame={onFrame} />
+      <PetStage key={`${stage}-${growth}`} ref={attach} pet={pet} mood={mood} art={art} place="room" lab onFrame={onFrame} />
     </main>
   );
 }

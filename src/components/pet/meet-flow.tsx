@@ -67,7 +67,7 @@ export function MeetFlow() {
                   return false;
                 }
                 if ("already" in r) setAlready(true);
-                else router.push("/?met=1");
+                else router.push("/pet");
                 return true;
               }} />
             </div>

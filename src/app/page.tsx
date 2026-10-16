@@ -54,6 +54,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const pet = petResult === "error" ? null : petResult;
   const art = pet ? await petArt(pet.character, needsHatch(pet) ? ["egg", pet.stage] : [pet.stage]) : null;
   const limit = data.budgets.get(TOTAL) ?? null;
+  const homeArt = art === "missing" ? null : art;
+  // 부르기 버튼(설계 고침 2-1): 아기 이상이고 이 사람이 부화 장면을 본 뒤부터. 그림이 NAS에 없으면 숨긴다
+  const showCall = !!pet && pet.stage !== "egg" && pet.seenStage !== "egg" && art !== "missing";
+  // 부화 조건을 채웠는데 아직 장면을 안 봄: 메뉴에 점
+  const petDot = !!pet && needsHatch(pet);
   const sum = totals(data.txs, data.members);
   const prev = shiftMonth(month, -1);
   const next = shiftMonth(month, 1);
@@ -86,17 +91,18 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   }));
 
   return (
-    <main className="mx-auto w-full max-w-[480px] px-4 pb-24" data-pet={pet && art !== "missing" ? "" : undefined}>
-      <header className="flex items-center justify-between py-3">
-        <AppMenu me={me} showPartner={showPartner} />
-        <AddButton month={monthParam(month)} />
+    <main className="mx-auto w-full max-w-[480px] px-4 pb-24">
+      {/* 머리줄 가운데 부르기 버튼의 드라코도 달 넘기기를 알아야 해서 머리줄부터 감싼다 */}
+      <MonthSwitch>
+      <header className="grid grid-cols-[1fr_auto_1fr] items-center py-3">
+        <div><AppMenu me={me} showPartner={showPartner} petDot={petDot} /></div>
+        {showCall && pet
+          ? <PetLayer key={`${pet.character}:${pet.stage}:${pet.nickname}`} pet={pet} mood={moodOf(sum.total, limit)} art={homeArt} limit={limit} />
+          : <span />}
+        <div className="justify-self-end"><AddButton month={monthParam(month)} /></div>
       </header>
       {!setup.meConnected && <NotConnectedBanner />}
       {petResult === null && <MeetCard />}
-      <MonthSwitch>
-      {pet && art !== "missing" && (
-        <PetLayer key={`${pet.character}:${pet.stage}:${pet.nickname}`} pet={pet} mood={moodOf(sum.total, limit)} art={art} intro={sp.met === "1" ? "met" : null} />
-      )}
       <SpendCard
         nav={{
           label: monthLabel(month),
