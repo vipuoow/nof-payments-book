@@ -13,6 +13,10 @@ describe("ease", () => {
 });
 
 describe("sampleTrack", () => {
+  it("같은 시각의 열쇠가 겹쳐도 모든 값이 유한한 수다", () => {
+    const keys = [{ t: 0, rot: 0 }, { t: 100, rot: 10, ease: "out" as const }, { t: 100, rot: 12 }, { t: 200, rot: 0 }];
+    for (let t = 0; t <= 200; t += 1) expect(Number.isFinite(sampleTrack(keys, t).rot)).toBe(true);
+  });
   it("이어짐을 적지 않은 열쇠 사이는 곡선: 열쇠를 지날 때 멈추지 않는다", () => {
     const keys = [{ t: 0, y: 0 }, { t: 100, y: 10 }, { t: 200, y: 20 }];
     // 가운데 열쇠(100)에서 속도가 0이 아니다: 99와 101 사이 변화가 직선 속도(0.1/ms)에 가깝다

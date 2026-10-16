@@ -56,16 +56,17 @@ export function sampleTrack(keys: Key[], t: number): Partial<PartPose> {
 function hermite(ks: Key[], f: NumField, i: number, u: number): number {
   const v = (j: number) => ks[j][f]!;
   const dt = (j: number) => ks[j + 1].t - ks[j].t;
-  const d = (j: number) => (v(j + 1) - v(j)) / dt(j);
+  const d = (j: number) => (dt(j) > 0 ? (v(j + 1) - v(j)) / dt(j) : NaN);
   const slope = (j: number): number => {
     if (j <= 0 || j >= ks.length - 1) return 0;
     const l = d(j - 1);
     const r = d(j);
-    if (l * r <= 0) return 0;
+    if (!Number.isFinite(l) || !Number.isFinite(r) || l * r <= 0) return 0;
     const m = (l + r) / 2;
     return Math.sign(m) * Math.min(Math.abs(m), 3 * Math.abs(l), 3 * Math.abs(r));
   };
   const h = dt(i);
+  if (h <= 0) return v(i + 1);
   const m0 = slope(i) * h;
   const m1 = slope(i + 1) * h;
   const u2 = u * u;

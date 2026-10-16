@@ -43,7 +43,7 @@ export const clips: Record<string, Clip> = {
   } },
   "breath-fire-big": { ms: 2400, tracks: {
     body: [{ t: 0, sx: 1.18, sy: 1.12 }, { t: 200, sx: 0.94, sy: 0.96, ease: "out" }, { t: 2200, sx: 0.98, sy: 0.98 }, { t: 2400, sx: 1, sy: 1 }],
-    head: [{ t: 0, rot: -14 }, { t: 200, rot: 10, ease: "out" }, ...wobble(2000, 100, 2, { decay: false }).map((k) => ({ ...k, t: k.t + 200, rot: 10 + (k.rot ?? 0) })), { t: 2400, rot: 0 }],
+    head: [{ t: 0, rot: -14 }, { t: 200, rot: 10, ease: "out" }, ...wobble(2000, 100, 2, { decay: false }).slice(1).map((k) => ({ ...k, t: k.t + 200, rot: 10 + (k.rot ?? 0) })), { t: 2400, rot: 0 }],
     mouth: [{ t: 0, img: "mouth-open" }, { t: 2300, img: "mouth-o" }],
     eyes: [{ t: 0, img: "eyes-angry" }],
   } },
