@@ -45,5 +45,14 @@ export const draco: Character = {
     const level = crackLevel(growth);
     return { crack: { img: level ? `egg-crack-${level}` : "none" } };
   },
+  // 따라오는 움직임: 꼬리·하트가 가장 늦게, 날개는 위아래 움직임에도, 머리는 살짝(설계 고침 5장)
+  follow: {
+    tail: { k: 140, damp: 11, gain: 0.035, max: 22 },
+    "tail-tip": { k: 110, damp: 9, gain: 0.05, max: 28 },
+    "wing-l": { k: 200, damp: 13, gain: 0.02, gainY: 0.04, max: 18 },
+    "wing-r": { k: 200, damp: 13, gain: 0.02, gainY: -0.04, max: 18 },
+    head: { k: 260, damp: 18, gain: 0.012, max: 7 },
+    egg: { k: 220, damp: 10, gain: 0.02, max: 10 },
+  },
   placeholder: dracoPlaceholder,
 };

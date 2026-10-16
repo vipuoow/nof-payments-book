@@ -38,6 +38,21 @@ function setup(stage: PetStage = "egg") {
 }
 
 describe("PetEngine", () => {
+  it("follow가 있으면 날아가는 동안 그 부품에 회전이 더해지고, 출렁임이 끝날 때까지 busy", () => {
+    const withFollow = { ...c, follow: { body: { k: 180, damp: 14, gain: 0.04, max: 25 } } };
+    const spots: Partial<Record<AnchorId, Pt>> = { "limit-end": { x: 0, y: 200 }, "offscreen-right": { x: 500, y: 200 } };
+    const e = new PetEngine(withFollow, "egg", { name: "드라코" }, (id) => spots[id] ?? null, "ok", 0);
+    e.frame(0);
+    e.play(["go"], 0);
+    let rotated = false;
+    for (let t = 16; t <= 100; t += 16) {
+      const m = e.frame(t).placed[0].m;
+      if (Math.abs(m[1]) > 0.01) rotated = true;
+    }
+    expect(rotated).toBe(true);
+    e.frame(116);
+    expect(e.busy()).toBe(true);
+  });
   it("일이 없으면 쉬는 자리에 있고 그리기를 멈춰도 된다", () => {
     const { e } = setup();
     expect(e.frame(0).pos).toEqual({ x: 300, y: 200 });

@@ -2,6 +2,7 @@ import { ease, mix, sampleClip, stack, type Pose } from "./anim";
 import type { AnchorId } from "./anchors";
 import type { Character } from "./character";
 import type { PetStage } from "./data";
+import { Follow } from "./follow";
 import { facingFor, flightMs, flightPoint, type Pt } from "./path";
 import { apply, placeParts, type Mat, type Placed, type Rig } from "./rig";
 import type { Mood } from "./rules";
@@ -55,6 +56,8 @@ export class PetEngine {
   private lastPose: Pose = {};
   private signals: string[] = [];
   private seq = 0;
+  private follow: Follow;
+  private lastNow: number | null = null;
 
   constructor(
     private readonly c: Character,
@@ -70,6 +73,7 @@ export class PetEngine {
     this.rest = c.rest(stage, mood);
     this.attach = { to: this.rest.to, dx: 0, dy: 0 };
     this.scale = this.rest.scale;
+    this.follow = new Follow(c.follow ?? {});
   }
 
   get stage(): PetStage {
@@ -122,11 +126,12 @@ export class PetEngine {
     this.rigStage = this._stage;
     this.attach = { to: this.rest.to, dx: 0, dy: 0 };
     this.scale = this.rest.scale;
+    this.follow.reset();
   }
 
   /** 계속 그려야 하나(대본·효과·말풍선·이어 가기 중) */
   busy(): boolean {
-    return this.run !== null || this.fx.length > 0 || this.bubble !== null || this.blend !== null;
+    return this.run !== null || this.fx.length > 0 || this.bubble !== null || this.blend !== null || !this.follow.settled();
   }
 
   atRest(): boolean {
@@ -162,6 +167,14 @@ export class PetEngine {
       const w = (now - this.blend.start) / BLEND_MS;
       if (w >= 1) this.blend = null;
       else pose = mix(this.blend.from, pose, Math.max(0, w));
+    }
+    // 따라오는 움직임: 몸 속도의 반대쪽으로 부품이 늦게 돌고 멈추면 출렁이다 가라앉는다
+    const dt = this.lastNow === null ? 0 : now - this.lastNow;
+    this.lastNow = now;
+    const swing = this.follow.step(dt, pos);
+    for (const [part, deg] of Object.entries(swing)) {
+      if (!deg) continue;
+      pose = { ...pose, [part]: { ...pose[part], rot: (pose[part]?.rot ?? 0) + deg * this.facing } };
     }
     this.lastPose = pose;
 
