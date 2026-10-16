@@ -133,7 +133,7 @@ export default function PetStage({ pet, mood, art, place, lab = false, limit = n
     if (!e) return;
     const f = e.frame(now);
     live.current.script = f.scriptId;
-    for (const s of e.takeSignals()) if (s === "hatched") markSeen(e.stage);
+    for (const s of e.takeSignals()) if (s === "hatched" && !lab) markSeen(e.stage);
     if (f.scrollY !== null) window.scrollTo(0, f.scrollY);
     writeSignals(f);
     const r = room ? roomEl.current?.getBoundingClientRect() : null;
@@ -236,7 +236,10 @@ export default function PetStage({ pet, mood, art, place, lab = false, limit = n
     } else kick();
     if (!room && callOnMount) call();
 
-    const onScroll = () => kick();
+    const onScroll = () => {
+      if (!room && !e.busy() && !e.out()) return;
+      kick();
+    };
     // 사용자가 화면을 만지면(스크롤·누르기·키) 하던 것을 멈추고 버튼으로. 달 넘기기 중이면 그대로 둔다
     const onUser = () => {
       if (room || !e.out() || monthDir.current) return;
@@ -244,6 +247,10 @@ export default function PetStage({ pet, mood, art, place, lab = false, limit = n
       const id = live.current.script;
       if (id === "go-home" || id?.startsWith("month-grab")) return;
       run(["go-home"]);
+    };
+    const onMouseDown = (ev: MouseEvent) => {
+      if ((ev.target as Element | null)?.closest?.('[data-pet-anchor="call"]')) return;
+      onUser();
     };
     const onKey = (ev: KeyboardEvent) => {
       if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", " ", "Home", "End"].includes(ev.key)) onUser();
@@ -274,6 +281,7 @@ export default function PetStage({ pet, mood, art, place, lab = false, limit = n
     window.addEventListener("resize", onScroll);
     window.addEventListener("touchstart", onUser, { passive: true });
     window.addEventListener("wheel", onUser, { passive: true });
+    window.addEventListener("mousedown", onMouseDown);
     window.addEventListener("keydown", onKey);
     document.addEventListener("visibilitychange", onVisibility);
     mq.addEventListener("change", onMotion);
@@ -286,6 +294,7 @@ export default function PetStage({ pet, mood, art, place, lab = false, limit = n
       window.removeEventListener("resize", onScroll);
       window.removeEventListener("touchstart", onUser);
       window.removeEventListener("wheel", onUser);
+      window.removeEventListener("mousedown", onMouseDown);
       window.removeEventListener("keydown", onKey);
       document.removeEventListener("visibilitychange", onVisibility);
       mq.removeEventListener("change", onMotion);

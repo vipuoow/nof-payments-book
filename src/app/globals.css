@@ -224,7 +224,6 @@ main { transition: transform .45s cubic-bezier(.2,.8,.2,1), filter .45s; transfo
 }
 .spend-bar[data-pet-scorching]::after { transition-duration: .3s; }
 @media (prefers-reduced-motion: reduce) { .spend-bar::after, .spend-bar[data-pet-scorching]::after { transition: none; } }
-/* 캐릭터가 겹칠 수 있는 한도 카드 오른쪽: 쓴 돈·사람별 줄에 캐릭터 폭만큼 여백(카드 크기는 그대로) */
 /* 드라코가 한도 카드를 끌어 넘김(설계 고침 4장): 손으로 미는 transform과 따로 움직이게 translate를 쓴다 */
 .spend-slide { translate: calc(var(--pet-pull, 0) * 1px) 0; }
 /* 드라코가 불을 뿜은 큰 결제 줄이 잠깐 그을림 */
@@ -236,7 +235,7 @@ main { transition: transform .45s cubic-bezier(.2,.8,.2,1), filter .45s; transfo
 .pet-call:active { transform: scale(.92); }
 .pet-call:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* 상태 보러가기 칸 */
-.pet-room { position: relative; height: 260px; }
+.pet-room { position: relative; width: 100%; height: 260px; }
 .pet-room svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 
 /* 가계부 친구 그림판(설계 드라코 4-2): 화면 전체에 고정, 캐릭터 자리(.pet-hit)만 누를 수 있다 */

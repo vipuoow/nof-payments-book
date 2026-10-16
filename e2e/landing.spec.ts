@@ -41,13 +41,13 @@ test("처음 화면: 영상 위에 제목·부제·Google 버튼", async ({ page
 });
 
 test("영상 파일이 없어도 처음 화면은 그대로 쓸 수 있다", async ({ page }) => {
-  for (const video of videos) renameSync(video, `${video}.bak`);
   try {
+    for (const video of videos) renameSync(video, `${video}.bak`);
     await page.goto("/login");
     await expect(page.getByRole("heading", { name: "같이가계부" })).toBeVisible();
     await expect(page.locator("video")).toHaveCount(0);
     await expect(page.getByRole("button", { name: /Google로 시작하기/ })).toBeVisible();
   } finally {
-    for (const video of videos) renameSync(`${video}.bak`, video);
+    for (const video of videos) if (existsSync(`${video}.bak`)) renameSync(`${video}.bak`, video);
   }
 });

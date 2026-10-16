@@ -82,7 +82,7 @@ test.describe("동작 줄이기", () => {
     await signIn(context, g.owner.email);
     await page.goto("/pet");
     // 부화 장면을 건너뛰었는지: 그림판이 뜬 직후부터 hatch-egg 대본이 한 번도 나오면 안 된다
-    await expect(room(page)).toBeAttached({ timeout: 15_000 });
+    await expect(room(page)).toBeVisible({ timeout: 15_000 });
     await expect(room(page)).not.toHaveAttribute("data-pet-script", "hatch-egg");
     await expect(room(page)).toHaveAttribute("data-pet-stage", "baby", { timeout: 15_000 });
     await expect(room(page)).not.toHaveAttribute("data-pet-script", "hatch-egg");
