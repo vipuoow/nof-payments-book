@@ -9,7 +9,7 @@ import { placeParts } from "./rig";
 
 /** 미리보기에서 반복할 동작(every ms마다 처음부터. 0이면 반복 동작 그대로) */
 const LOOPS: Partial<Record<PetStage, Array<{ clip: string; every: number }>>> = {
-  egg: [{ clip: "egg-bounce", every: 2600 }],
+  egg: [{ clip: "egg-sway", every: 2400 }],
   baby: [{ clip: "flap", every: 0 }, { clip: "blink", every: 3200 }],
 };
 

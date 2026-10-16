@@ -55,6 +55,8 @@ export class PetEngine {
   private rest: { to: AnchorId; scale: number; hidden?: boolean };
   private queue: Array<string | Script> = [];
   private scroll: { from: number; to: number; start: number; ms: number } | null = null;
+  /** 스크롤 단계가 끝까지 갔으면 다음 장면에 목표 위치를 정확히 한 번 내보낸다(중간 장면 값으로 끝나지 않게) */
+  private scrollLanded: number | null = null;
   private run: ScriptRun | null = null;
   private runId: string | null = null;
   private lastId: string | null = null;
@@ -107,6 +109,13 @@ export class PetEngine {
     this.replace(list.filter((x) => typeof x !== "string" || this.c.scripts[x]), null, now);
   }
 
+  /** 하던 대본을 끊지 않고 줄 끝에 더한다(하던 게 없으면 바로 시작). 없는 이름은 건너뛴다 */
+  enqueue(list: Array<string | Script>, now: number) {
+    const ok = list.filter((x) => typeof x !== "string" || this.c.scripts[x]);
+    if (!this.run) this.playScripts(ok, now);
+    else this.queue.push(...ok);
+  }
+
   /** 미리보기 화면용: 이름 없는 대본 하나 */
   playScript(script: Script, now: number) {
     this.replace([], script, now);
@@ -146,6 +155,7 @@ export class PetEngine {
     this.bubble = null;
     this.blend = null;
     this.scroll = null;
+    this.scrollLanded = null;
     this.rigStage = this._stage;
     this.attach = { to: this.rest.to, dx: 0, dy: 0 };
     this.scale = this.rest.scale;
@@ -183,6 +193,7 @@ export class PetEngine {
       this.next(now);
     }
     const pos = this.here();
+    const hidden = !!this.rest.hidden && !this.run && !this.blend && this.atRest();
     const scale = this.fly ? this.fly.fromScale + (this.fly.toScale - this.fly.fromScale) * ease("inOut", this.flyU) : this.scale;
 
     const layers: Pose[] = [this.c.restPose(this.rigStage)];
@@ -199,7 +210,9 @@ export class PetEngine {
     // 따라오는 움직임: 몸 속도의 반대쪽으로 부품이 늦게 돌고 멈추면 출렁이다 가라앉는다
     const dt = this.lastNow === null ? 0 : now - this.lastNow;
     this.lastNow = now;
-    const swing = this.follow.step(dt, pos);
+    // 숨은 자리(버튼 안)에서는 그리지 않으므로 출렁임도 버린다(그리기를 멈출 수 있게)
+    if (hidden) this.follow.reset();
+    const swing = hidden ? { h: {}, v: {} } : this.follow.step(dt, pos);
     for (const part of Object.keys(swing.h)) {
       // 가로 쏠림은 몸이 뒤집히면 같이 뒤집고, 세로 쏠림은 화면 기준 그대로 둔다
       const deg = swing.h[part] * this.facing + swing.v[part];
@@ -220,11 +233,19 @@ export class PetEngine {
       bubble: this.bubble?.text ?? null,
       scriptId: this.runId,
       points: pointsOf(placed, pos),
-      scrollY: this.scroll
-        ? this.scroll.from + (this.scroll.to - this.scroll.from) * ease("inOut", Math.min(1, (now - this.scroll.start) / Math.max(1, this.scroll.ms)))
-        : null,
-      hidden: !!this.rest.hidden && !this.run && !this.blend && this.atRest(),
+      scrollY: this.scrollY(now),
+      hidden,
     };
+  }
+
+  private scrollY(now: number): number | null {
+    if (this.scroll) {
+      this.scrollLanded = null;
+      return this.scroll.from + (this.scroll.to - this.scroll.from) * ease("inOut", Math.min(1, (now - this.scroll.start) / Math.max(1, this.scroll.ms)));
+    }
+    const landed = this.scrollLanded;
+    this.scrollLanded = null;
+    return landed;
   }
 
   private replace(ids: Array<string | Script>, script: Script | null, now: number) {
@@ -246,13 +267,20 @@ export class PetEngine {
     this.runId = null;
     this.stepClip = null;
     this.scroll = null;
+    this.scrollLanded = null;
+  }
+
+  /** 스크롤 단계가 다 끝났다: 목표 위치를 남겨 다음 장면에 내보낸다 */
+  private endScroll() {
+    if (this.scroll) this.scrollLanded = this.scroll.to;
+    this.scroll = null;
   }
 
   private next(now: number) {
     const done = this.runId;
     if (done) this.lastId = done;
-    // 대본이 끝나면 스크롤 단계도 끝난다(마지막 단계가 스크롤이어도 멈춘 자리에 둔다)
-    this.scroll = null;
+    // 대본이 끝나면 스크롤 단계도 끝난다(마지막 단계가 스크롤이면 목표 위치에 정확히 둔다)
+    this.endScroll();
     const item = this.queue.shift();
     if (item) {
       this.begin(typeof item === "string" ? this.c.scripts[item] : item, now);
@@ -294,7 +322,7 @@ export class PetEngine {
 
   private enter(step: Step, at: number) {
     this.land();
-    this.scroll = null;
+    this.endScroll();
     this.stepClip = null;
     switch (step.do) {
       case "fly": {
@@ -340,9 +368,11 @@ export class PetEngine {
         break;
       case "scroll": {
         const r = this.io.scrollRange?.(step.to) ?? null;
-        if (r && Math.abs(r.to - r.from) >= 1) {
-          const ms = Math.min(step.maxMs ?? SCROLL_MAX_MS, (Math.abs(r.to - r.from) / (step.speed ?? SCROLL_SPEED)) * 1000);
-          this.scroll = { from: r.from, to: r.to, start: at, ms };
+        // 바로 앞 스크롤 단계가 막 끝났으면 화면은 아직 그 목표로 옮겨지기 전이다 — 목표에서 출발한다
+        const from = this.scrollLanded ?? r?.from ?? 0;
+        if (r && Math.abs(r.to - from) >= 1) {
+          const ms = Math.min(step.maxMs ?? SCROLL_MAX_MS, (Math.abs(r.to - from) / (step.speed ?? SCROLL_SPEED)) * 1000);
+          this.scroll = { from, to: r.to, start: at, ms };
         }
         break;
       }

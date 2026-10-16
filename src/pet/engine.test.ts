@@ -229,7 +229,43 @@ describe("PetEngine", () => {
     expect(e.frame(0).scrollY).toBeCloseTo(0);
     expect(e.frame(1000).scrollY).toBeCloseTo(500, 0); // 500px/s → 2초 중 가운데
     expect(e.frame(2000 + 150).scrollY).toBeCloseTo(500, 0); // 위로: 2500px/s면 400ms지만 최대 300ms
-    expect(e.frame(2400).scrollY).toBeNull();
+    // 끝난 뒤 첫 장면은 목표 위치를 정확히 한 번 내보내고, 그다음부터 null
+    expect(e.frame(2400).scrollY).toBe(0);
+    expect(e.frame(2416).scrollY).toBeNull();
+  });
+
+  it("스크롤 단계가 중간 장면에서 끝나도 마지막에 목표 위치에 정확히 놓인다", () => {
+    const e = new PetEngine(c, "baby", { name: "드라코" }, () => ({ x: 0, y: 0 }), "ok", 0, {
+      room: false, scrollRange: () => ({ from: 0, to: 1000 }),
+    });
+    e.playScripts([{ id: "s", steps: [{ do: "scroll", to: "bottom" }, { do: "wait", ms: 100 }] }], 0);
+    expect(e.frame(1990).scrollY).toBeLessThan(1000);
+    expect(e.frame(2010).scrollY).toBe(1000); // 다음 단계(기다림)로 넘어간 첫 장면
+    expect(e.frame(2026).scrollY).toBeNull();
+  });
+
+  it("숨은 자리(버튼 안)에 들어가면 출렁임이 남아 있어도 그리기를 멈춘다", () => {
+    const withFollow = { ...c, follow: { body: { k: 60, damp: 2, gain: 0.08, max: 25 } } };
+    const spots: Partial<Record<AnchorId, Pt>> = { call: { x: 100, y: 40 }, "card-right": { x: 140, y: 80 } };
+    const e = new PetEngine(withFollow, "baby", { name: "드라코" }, (id) => spots[id] ?? null, "ok", 0);
+    e.frame(0);
+    e.play(["go"], 0);
+    for (let t = 16; t <= 112; t += 16) e.frame(t); // card-right 도착 → 돌아가기(home) 시작
+    for (let t = 128; t <= 400; t += 16) e.frame(t); // 버튼으로 돌아와 숨음
+    const f = e.frame(416);
+    expect(f.hidden).toBe(true);
+    expect(e.busy()).toBe(false);
+  });
+
+  it("enqueue: 하던 대본을 끊지 않고 뒤에 잇는다(하던 게 없으면 바로)", () => {
+    const { e } = setup("baby");
+    e.play(["go"], 0);
+    e.enqueue(["hi", "nope"], 50);
+    expect(e.frame(60).scriptId).toBe("go");
+    expect(e.frame(101).scriptId).toBe("hi");
+    const idle = setup("baby").e;
+    idle.enqueue(["hi"], 0);
+    expect(idle.frame(0).scriptId).toBe("hi");
   });
 
   it("scroll 목표가 없으면(초점 없음) 바로 다음 단계, 6초를 넘지 않는다", () => {
@@ -238,7 +274,8 @@ describe("PetEngine", () => {
     });
     e.playScripts([{ id: "s", steps: [{ do: "scroll", to: "focus" }, { do: "scroll", to: "bottom" }] }], 0);
     expect(e.frame(1).scrollY).not.toBeNull();
-    expect(e.frame(6001).scrollY).toBeNull();
+    expect(e.frame(6001).scrollY).toBe(100_000);
+    expect(e.frame(6017).scrollY).toBeNull();
   });
 
   it("playScripts는 이름 있는 대본과 이름 없는 대본을 섞어 차례로 실행한다", () => {
