@@ -223,6 +223,7 @@ main { transition: transform .45s cubic-bezier(.2,.8,.2,1), filter .45s; transfo
   opacity: var(--pet-scorch, 0); transition: opacity 2.5s ease-out; pointer-events: none;
 }
 .spend-bar[data-pet-scorching]::after { transition-duration: .3s; }
+@media (prefers-reduced-motion: reduce) { .spend-bar::after, .spend-bar[data-pet-scorching]::after { transition: none; } }
 /* 캐릭터가 겹칠 수 있는 한도 카드 오른쪽: 쓴 돈·사람별 줄에 캐릭터 폭만큼 여백(카드 크기는 그대로) */
 main[data-pet] .spend-total, main[data-pet] .spend-members { padding-right: 40px; }
 
@@ -234,12 +235,12 @@ main[data-pet] .spend-total, main[data-pet] .spend-members { padding-right: 40px
 .pet-hit:focus-visible { stroke: var(--accent); stroke-width: 2; }
 .pet-bubble {
   position: absolute; transform: translate(-50%, calc(-100% - 8px)); max-width: min(240px, calc(100vw - 32px));
-  padding: 7px 11px; border-radius: 14px; background: var(--surface); color: var(--foreground); box-shadow: var(--card-shadow), 0 0 0 1px var(--line);
+  padding: 7px 11px; border-radius: 14px; background: var(--surface); color: var(--foreground); border: 1px solid var(--line); box-shadow: var(--card-shadow);
   font-size: 12.5px; line-height: 1.4; text-wrap: balance; text-align: center;
 }
 .pet-bubble b { margin-right: 4px; color: var(--accent); }
 .pet-bubble::after {
-  content: ""; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; background: inherit;
+  content: ""; position: absolute; left: 50%; bottom: -6px; width: 10px; height: 10px; background: inherit;
   transform: translateX(-50%) rotate(45deg); box-shadow: 1px 1px 0 var(--line);
 }
 /* 달을 바꾸는 동안의 자리표시: 옅게 반짝이는 막대 */
