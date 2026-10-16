@@ -22,6 +22,7 @@ export function AppMenu({ me, showPartner }: { me: Me; showPartner: boolean }) {
       <summary aria-label="메뉴" className="cursor-pointer list-none px-1 text-[20.8px] [&::-webkit-details-marker]:hidden">☰</summary>
       <nav className="absolute left-0 z-10 mt-2 flex w-48 flex-col rounded-xl bg-surface p-1 shadow-lg">
         <span className="px-3 py-2 text-sm text-muted">{me.displayName}님</span>
+        <Link className={item} href="/pet">우리 캐릭터</Link>
         <Link className={item} href="/limit">한도</Link>
         <Link className={item} href="/categories">카테고리</Link>
         <Link className={item} href="/devices">내 휴대폰 연결</Link>
