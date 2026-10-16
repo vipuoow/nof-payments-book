@@ -21,6 +21,10 @@ import { NotConnectedBanner } from "@/components/home/not-connected-banner";
 import { loadSetup } from "@/ledger/setup";
 import { homeStage } from "@/ledger/stage";
 import { loadMe } from "@/lib/session";
+import { PetLayer } from "@/components/pet/pet-layer";
+import { petArt } from "@/pet/art-server";
+import { loadPet } from "@/pet/data";
+import { moodOf, needsHatch } from "@/pet/rules";
 
 export default async function Home({ searchParams }: PageProps<"/">) {
   const { supabase, me } = await loadMe();
@@ -41,7 +45,14 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   }
   const now = new Date();
   const month = parseMonthParam(sp.month, now);
-  const [data, unparsed] = await Promise.all([loadMonth(supabase, me.groupId, month), loadUnparsed(supabase)]);
+  const [data, unparsed, petResult] = await Promise.all([
+    loadMonth(supabase, me.groupId, month),
+    loadUnparsed(supabase),
+    loadPet(supabase).catch(() => "error" as const),
+  ]);
+  const pet = petResult === "error" ? null : petResult;
+  const art = pet ? await petArt(pet.character, needsHatch(pet) ? ["egg", pet.stage] : [pet.stage]) : null;
+  const limit = data.budgets.get(TOTAL) ?? null;
   const sum = totals(data.txs, data.members);
   const prev = shiftMonth(month, -1);
   const next = shiftMonth(month, 1);
@@ -74,13 +85,16 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   }));
 
   return (
-    <main className="mx-auto w-full max-w-[480px] px-4 pb-24">
+    <main className="mx-auto w-full max-w-[480px] px-4 pb-24" data-pet={pet && art !== "missing" ? "" : undefined}>
       <header className="flex items-center justify-between py-3">
         <AppMenu me={me} showPartner={showPartner} />
         <AddButton month={monthParam(month)} />
       </header>
       {!setup.meConnected && <NotConnectedBanner />}
       <MonthSwitch>
+      {pet && art !== "missing" && (
+        <PetLayer pet={pet} mood={moodOf(sum.total, limit)} art={art} intro={sp.met === "1" ? "met" : null} />
+      )}
       <SpendCard
         nav={{
           label: monthLabel(month),
@@ -91,7 +105,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         }}
         total={sum.total}
         byMember={sum.byMember}
-        limit={data.budgets.get(TOTAL) ?? null}
+        limit={limit}
       />
       {/* 달을 바꾸는 동안 아래는 자리표시로(카드와 함께) */}
       <MonthBody>

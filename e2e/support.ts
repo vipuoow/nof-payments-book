@@ -77,3 +77,18 @@ export async function openAdd(page: Page) {
 export async function startDirect(page: Page) {
   await page.getByRole("dialog", { name: "새로 추가" }).getByRole("button", { name: /직접 입력/ }).click();
 }
+
+/** 처음 홈을 마친 가계부 + 이미 만난 드라코(기본은 알). pet으로 칸 값을 바꾼다 */
+export async function petGroup(label: string, pet: Record<string, unknown> = {}): Promise<GroupFixture> {
+  const g = await readyGroupFixture(label);
+  const { error } = await adminClient().from("group_pets").insert({ group_id: g.groupId, character: "draco", nickname: "드라코", ...pet });
+  if (error) throw error;
+  return g;
+}
+
+export const petStage = (page: Page) => page.locator(".pet-stage");
+
+/** 그림판이 뜨고 하던 행동을 마칠 때까지(캐릭터 코드는 홈이 뜬 뒤 쉬는 때에 불러온다) */
+export async function petSettled(page: Page) {
+  await expect(petStage(page)).toHaveAttribute("data-pet-script", "idle", { timeout: 15_000 });
+}
