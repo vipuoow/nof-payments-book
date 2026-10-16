@@ -30,7 +30,7 @@ const HINT_KEY = "pet-call-hint";
 
 function measure(id: AnchorId) {
   const q = (a: string) => document.querySelector(`[data-pet-anchor="${a}"]`)?.getBoundingClientRect() ?? null;
-  return spotOf(id, { w: window.innerWidth, h: window.innerHeight, limitEnd: q("limit-end"), limitCard: q("limit-card") });
+  return spotOf(id, { w: window.innerWidth, h: window.innerHeight, limitEnd: q("limit-end"), limitCard: q("limit-card"), call: q("call"), focus: null, listEnd: null, room: null });
 }
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const zoomed = () => document.documentElement.classList.contains("lx-zoomed");
@@ -173,7 +173,7 @@ export default function PetStage({ pet, mood, art, intro = null, lab = false, on
   // 처음 한 번: 움직임 관리자를 만들고 첫 행동, 화면 바뀜(스크롤·거래 화면·앱 나감·동작 줄이기)에 맞춘다
   useEffect(() => {
     if (!supported) return;
-    const e = new PetEngine(character, needsHatch(pet) ? "egg" : pet.stage, { name: pet.nickname }, measure, live.current.mood, pet.growth);
+    const e = new PetEngine(character, needsHatch(pet) ? "egg" : pet.stage, { name: pet.nickname }, measure, live.current.mood, pet.growth, { room: !!lab });
     engine.current = e;
     if (intro) window.history.replaceState(window.history.state, "", window.location.pathname);
     if (lab || live.current.hidden) kick();

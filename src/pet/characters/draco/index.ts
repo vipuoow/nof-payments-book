@@ -1,7 +1,6 @@
 import type { Pose } from "@/pet/anim";
 import type { Character } from "@/pet/character";
 import { fireFx } from "@/pet/fx/fire";
-import { crackLevel } from "@/pet/rules";
 import { clips } from "./clips";
 import { dracoPlaceholder } from "./placeholder";
 import { babyRig, eggRig } from "./rig";
@@ -37,14 +36,11 @@ export const draco: Character = {
     bad: "한도가 얼마 안 남았어요!",
     over: "한도를 넘었어요! 💢",
   },
-  returnTo: { egg: "egg-home", baby: "go-perch" },
+  returnTo: { egg: { room: "egg-home" }, baby: { home: "go-perch", room: "go-perch" } },
   flyClip: { baby: "fly" },
-  rest: (stage, mood) => (stage === "egg" ? { to: mood === "none" ? "limit-card" : "limit-end", scale: 1 } : { to: "perch", scale: 0.62 }),
-  restPose: (stage, growth): Pose => {
-    if (stage !== "egg") return {};
-    const level = crackLevel(growth);
-    return { crack: { img: level ? `egg-crack-${level}` : "none" } };
-  },
+  // 쉬는 자리: 홈 아기는 부르기 버튼 안에 숨고, 알과 방에서는 방 쉬는 자리(대본 내용은 Task 5에서 채운다)
+  rest: (stage, _mood, room) => (stage === "egg" || room ? { to: "room-rest", scale: stage === "egg" ? 2.2 : 2 } : { to: "call", scale: 0.5, hidden: true }),
+  restPose: (): Pose => ({}),
   // 따라오는 움직임: 꼬리·하트가 가장 늦게, 날개는 위아래 움직임에도, 머리는 살짝(설계 고침 5장)
   follow: {
     tail: { k: 140, damp: 11, gain: 0.035, max: 22 },

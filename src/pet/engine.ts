@@ -10,8 +10,19 @@ import { fill, ScriptRun, stepMs, type Script, type Step, type Target } from "./
 
 const BLEND_MS = 180;
 const BUBBLE_MS = 1800;
+const SCROLL_SPEED = 500;
+const SCROLL_MAX_MS = 6000;
 
-export type ActiveFx = { id: string; fx: string; start: number; ms: number; target: Pt | null; origin: Pt };
+export type EngineIO = {
+  /** 상태 보러가기 칸(방)에서 도는가. 쉬는 자리·돌아가기 대본이 달라진다 */
+  room: boolean;
+  /** 스크롤 단계의 시작·목표(문서 위치 px). 목표가 없으면 null */
+  scrollRange?: (to: "bottom" | "top" | "focus") => { from: number; to: number } | null;
+  /** 큰 결제 줄 index번째를 초점으로(-1이면 없음) */
+  focus?: (index: number) => void;
+};
+
+export type ActiveFx = { id: string; fx: string; start: number; ms: number; target: Pt | null; origin: Pt; at: AnchorId | null };
 export type Frame = {
   now: number;
   rig: Rig;
@@ -23,6 +34,10 @@ export type Frame = {
   bubble: string | null;
   scriptId: string | null;
   points: { mouth: Pt; head: Pt; body: Pt };
+  /** 스크롤 단계 중이면 이번 장면의 문서 스크롤 위치(px), 아니면 null */
+  scrollY: number | null;
+  /** 숨은 쉬는 자리(홈 부르기 버튼 안)에서 쉬는 중이라 그리지 않는다 */
+  hidden: boolean;
 };
 type Attach = { to: AnchorId; dx: number; dy: number };
 type Fly = { from: Pt; fromScale: number; to: Attach; toScale: number; arc?: number; wobble?: number };
@@ -37,8 +52,9 @@ export class PetEngine {
   private _stage: PetStage;
   private rigStage: PetStage;
   private mood: Mood;
-  private rest: { to: AnchorId; scale: number };
-  private queue: string[] = [];
+  private rest: { to: AnchorId; scale: number; hidden?: boolean };
+  private queue: Array<string | Script> = [];
+  private scroll: { from: number; to: number; start: number; ms: number } | null = null;
   private run: ScriptRun | null = null;
   private runId: string | null = null;
   private lastId: string | null = null;
@@ -66,11 +82,12 @@ export class PetEngine {
     private readonly spot: (id: AnchorId) => Pt | null,
     mood: Mood,
     private readonly growth: number,
+    private readonly io: EngineIO = { room: false },
   ) {
     this._stage = stage;
     this.rigStage = stage;
     this.mood = mood;
-    this.rest = c.rest(stage, mood);
+    this.rest = c.rest(stage, mood, io.room);
     this.attach = { to: this.rest.to, dx: 0, dy: 0 };
     this.scale = this.rest.scale;
     this.follow = new Follow(c.follow ?? {});
@@ -82,7 +99,12 @@ export class PetEngine {
 
   /** 대본 줄을 바꾼다(하던 것은 끊는다). 없는 이름은 건너뛴다 */
   play(ids: string[], now: number) {
-    this.replace(ids.filter((id) => this.c.scripts[id]), null, now);
+    this.playScripts(ids, now);
+  }
+
+  /** 이름 있는 대본과 이름 없는 대본(그때 만든 것)을 섞은 줄로 바꾼다. 없는 이름은 건너뛴다 */
+  playScripts(list: Array<string | Script>, now: number) {
+    this.replace(list.filter((x) => typeof x !== "string" || this.c.scripts[x]), null, now);
   }
 
   /** 미리보기 화면용: 이름 없는 대본 하나 */
@@ -98,14 +120,14 @@ export class PetEngine {
   grow(stage: PetStage) {
     this._stage = stage;
     this.rigStage = stage;
-    this.rest = this.c.rest(stage, this.mood);
+    this.rest = this.c.rest(stage, this.mood, this.io.room);
   }
 
   /** 보고 있는 달의 기분이 바뀜. 쉬던 중이면 새 쉬는 자리로 옮겨 붙는다 */
   setMood(mood: Mood) {
     const resting = this.atRest() && !this.run;
     this.mood = mood;
-    this.rest = this.c.rest(this._stage, mood);
+    this.rest = this.c.rest(this._stage, mood, this.io.room);
     if (resting) {
       this.attach = { to: this.rest.to, dx: 0, dy: 0 };
       this.scale = this.rest.scale;
@@ -123,6 +145,7 @@ export class PetEngine {
     this.fx = [];
     this.bubble = null;
     this.blend = null;
+    this.scroll = null;
     this.rigStage = this._stage;
     this.attach = { to: this.rest.to, dx: 0, dy: 0 };
     this.scale = this.rest.scale;
@@ -132,6 +155,11 @@ export class PetEngine {
   /** 계속 그려야 하나(대본·효과·말풍선·이어 가기 중) */
   busy(): boolean {
     return this.run !== null || this.fx.length > 0 || this.bubble !== null || this.blend !== null || !this.follow.settled();
+  }
+
+  /** 숨은 자리에서 나와 있나(대본 중이거나 쉬는 자리가 아님) */
+  out(): boolean {
+    return this.run !== null || !this.atRest();
   }
 
   atRest(): boolean {
@@ -157,7 +185,7 @@ export class PetEngine {
     const pos = this.here();
     const scale = this.fly ? this.fly.fromScale + (this.fly.toScale - this.fly.fromScale) * ease("inOut", this.flyU) : this.scale;
 
-    const layers: Pose[] = [this.c.restPose(this.rigStage, this.growth)];
+    const layers: Pose[] = [this.c.restPose(this.rigStage)];
     const layer = this.layerClip ? this.c.clips[this.layerClip] : undefined;
     if (layer) layers.push(sampleClip(layer, now));
     const clip = this.stepClip ? this.c.clips[this.stepClip.clip] : undefined;
@@ -188,14 +216,18 @@ export class PetEngine {
     const placed = placeParts(rig, pose, origin);
     return {
       now, rig, placed, pos, facing: this.facing, scale,
-      fx: this.fx.map((f) => ({ id: f.id, fx: f.fx, start: f.start, ms: f.ms, origin: f.origin, target: f.at ? this.spot(f.at) : null })),
+      fx: this.fx.map((f) => ({ id: f.id, fx: f.fx, start: f.start, ms: f.ms, origin: f.origin, at: f.at, target: f.at ? this.spot(f.at) : null })),
       bubble: this.bubble?.text ?? null,
       scriptId: this.runId,
       points: pointsOf(placed, pos),
+      scrollY: this.scroll
+        ? this.scroll.from + (this.scroll.to - this.scroll.from) * ease("inOut", Math.min(1, (now - this.scroll.start) / Math.max(1, this.scroll.ms)))
+        : null,
+      hidden: !!this.rest.hidden && !this.run && !this.blend && this.atRest(),
     };
   }
 
-  private replace(ids: string[], script: Script | null, now: number) {
+  private replace(ids: Array<string | Script>, script: Script | null, now: number) {
     this.blend = { from: this.lastPose, start: now };
     this.interrupt();
     this.queue = ids;
@@ -213,14 +245,17 @@ export class PetEngine {
     this.run = null;
     this.runId = null;
     this.stepClip = null;
+    this.scroll = null;
   }
 
   private next(now: number) {
     const done = this.runId;
     if (done) this.lastId = done;
-    const id = this.queue.shift();
-    if (id) {
-      this.begin(this.c.scripts[id], now);
+    // 대본이 끝나면 스크롤 단계도 끝난다(마지막 단계가 스크롤이어도 멈춘 자리에 둔다)
+    this.scroll = null;
+    const item = this.queue.shift();
+    if (item) {
+      this.begin(typeof item === "string" ? this.c.scripts[item] : item, now);
       return;
     }
     this.run = null;
@@ -228,7 +263,7 @@ export class PetEngine {
     this.stepClip = null;
     this.layerClip = null;
     if (this.atRest()) return;
-    const back = this.c.returnTo[this._stage];
+    const back = this.c.returnTo[this._stage]?.[this.io.room ? "room" : "home"];
     if (back && this.lastId !== back && this.c.scripts[back]) {
       this.begin(this.c.scripts[back], now);
       return;
@@ -248,6 +283,8 @@ export class PetEngine {
   }
 
   private msOf(step: Step): number {
+    // 스크롤 길이는 단계에 들어갈 때(enter) 거리로 정해 둔다. ScriptRun은 onEnter 다음에 msOf를 부른다
+    if (step.do === "scroll") return this.scroll?.ms ?? 0;
     return stepMs(step, (id) => this.c.clips[id]?.ms ?? 0, () => (this.fly ? flightMs(this.fly.from, this.where(this.fly.to)) : 0));
   }
 
@@ -257,6 +294,7 @@ export class PetEngine {
 
   private enter(step: Step, at: number) {
     this.land();
+    this.scroll = null;
     this.stepClip = null;
     switch (step.do) {
       case "fly": {
@@ -299,6 +337,17 @@ export class PetEngine {
         this.signals.push(step.name);
         break;
       case "wait":
+        break;
+      case "scroll": {
+        const r = this.io.scrollRange?.(step.to) ?? null;
+        if (r && Math.abs(r.to - r.from) >= 1) {
+          const ms = Math.min(step.maxMs ?? SCROLL_MAX_MS, (Math.abs(r.to - r.from) / (step.speed ?? SCROLL_SPEED)) * 1000);
+          this.scroll = { from: r.from, to: r.to, start: at, ms };
+        }
+        break;
+      }
+      case "focus":
+        this.io.focus?.(step.index);
         break;
     }
   }

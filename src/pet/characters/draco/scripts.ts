@@ -43,22 +43,22 @@ export const scripts: Record<string, Script> = Object.fromEntries([
   ], { rig: "baby" }),
 
   // ── 아기: 오가기 ──
-  s("enter-top", [{ do: "place", to: "offscreen-top", scale: 1 }]),
-  s("enter-left", [{ do: "place", to: "offscreen-left", scale: 1 }]),
-  s("enter-right", [{ do: "place", to: "offscreen-right", scale: 1 }]),
+  s("enter-top", [{ do: "place", to: "call", scale: 1 }]),
+  s("enter-left", [{ do: "place", to: "card-left", scale: 1 }]),
+  s("enter-right", [{ do: "place", to: "card-right", scale: 1 }]),
   s("arrive", [{ do: "layer", clip: null }, { do: "fly", ...HOVER, scale: 1 }, { do: "layer", clip: "flap" }, { do: "face", dir: 1 }]),
   s("go-perch", [{ do: "layer", clip: null }, { do: "fly", to: "rest", arc: 0.25 }, { do: "play", clip: "land" }]),
   s("month-left", [
     { do: "layer", clip: null },
     { do: "fly", to: "limit-card", dx: -110, dy: -50, scale: 1, ms: 320 },
     { do: "face", dir: -1 },
-    { do: "fly", to: "offscreen-left", ms: 420, arc: 0.06, clip: "drag" },
+    { do: "fly", to: "card-left", ms: 420, arc: 0.06, clip: "drag" },
   ]),
   s("month-right", [
     { do: "layer", clip: null },
     { do: "fly", to: "limit-card", dx: -110, dy: -50, scale: 1, ms: 320 },
     { do: "face", dir: 1 },
-    { do: "fly", to: "offscreen-right", ms: 420, arc: 0.06, clip: "drag" },
+    { do: "fly", to: "card-right", ms: 420, arc: 0.06, clip: "drag" },
   ]),
   s("idle-blink", [{ do: "play", clip: "blink" }]),
   s("idle-tail", [{ do: "play", clip: "tail-wag" }]),

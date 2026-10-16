@@ -14,7 +14,7 @@ const c: Character = {
   },
   scripts: {
     up: { id: "up", steps: [{ do: "play", clip: "lift" }] },
-    go: { id: "go", steps: [{ do: "fly", to: "offscreen-right", ms: 100, clip: null }] },
+    go: { id: "go", steps: [{ do: "fly", to: "card-right", ms: 100, clip: null }] },
     hi: { id: "hi", steps: [{ do: "say", text: "안녕 {name}" }, { do: "wait", ms: 50 }] },
     home: { id: "home", steps: [{ do: "fly", to: "rest", ms: 100, clip: null }] },
     chain: { id: "chain", then: "up", steps: [{ do: "wait", ms: 10 }] },
@@ -25,14 +25,15 @@ const c: Character = {
   fx: { flame: { draw: () => null } },
   reactions: {}, shortReactions: {}, idles: {},
   lines: { none: "", ok: "", caution: "", bad: "", over: "" },
-  returnTo: { baby: "home" }, flyClip: {},
-  rest: (stage: PetStage) => (stage === "egg" ? { to: "limit-end", scale: 1 } : { to: "perch", scale: 0.5 }),
+  returnTo: { baby: { home: "home", room: "home" } }, flyClip: {},
+  rest: (stage: PetStage, _mood, room) =>
+    stage === "egg" ? { to: "limit-end", scale: 1 } : room ? { to: "room-rest", scale: 1 } : { to: "call", scale: 0.5, hidden: true },
   restPose: () => ({}),
   placeholder: () => null,
 };
 
 function setup(stage: PetStage = "egg") {
-  const spots: Partial<Record<AnchorId, Pt>> = { perch: { x: 100, y: 40 }, "limit-end": { x: 300, y: 200 }, "offscreen-right": { x: 500, y: 100 } };
+  const spots: Partial<Record<AnchorId, Pt>> = { call: { x: 100, y: 40 }, "limit-end": { x: 300, y: 200 }, "card-right": { x: 500, y: 100 }, browse: { x: 200, y: 260 }, "room-rest": { x: 150, y: 300 } };
   const e = new PetEngine(c, stage, { name: "드라코" }, (id) => spots[id] ?? null, "ok", 0);
   return { e, spots };
 }
@@ -46,13 +47,13 @@ describe("PetEngine", () => {
         ...c.scripts,
         down: { id: "down", steps: [{ do: "face", dir: 1 }, { do: "fly", to: "limit-card", ms: 100, clip: null }] },
         downL: { id: "downL", steps: [{ do: "face", dir: -1 }, { do: "fly", to: "limit-card", ms: 100, clip: null }] },
-        left: { id: "left", steps: [{ do: "face", dir: -1 }, { do: "fly", to: "offscreen-right", ms: 100, clip: null }] },
-        right: { id: "right", steps: [{ do: "face", dir: 1 }, { do: "fly", to: "offscreen-right", ms: 100, clip: null }] },
+        left: { id: "left", steps: [{ do: "face", dir: -1 }, { do: "fly", to: "card-right", ms: 100, clip: null }] },
+        right: { id: "right", steps: [{ do: "face", dir: 1 }, { do: "fly", to: "card-right", ms: 100, clip: null }] },
       },
     };
     // 부품 자체 회전각: 몸 행렬의 [m0,m1]에서 뒤집힘(facing)을 풀어 읽는다
     const rot = (id: string, from: Pt, to: Pt) => {
-      const spots: Partial<Record<AnchorId, Pt>> = { "limit-end": from, "limit-card": to, "offscreen-right": to };
+      const spots: Partial<Record<AnchorId, Pt>> = { "limit-end": from, "limit-card": to, "card-right": to };
       const e = new PetEngine(withWing, "egg", { name: "d" }, (a) => spots[a] ?? null, "ok", 0);
       e.frame(0);
       e.play([id], 0);
@@ -71,7 +72,7 @@ describe("PetEngine", () => {
   });
   it("follow가 있으면 날아가는 동안 그 부품에 회전이 더해지고, 출렁임이 끝날 때까지 busy", () => {
     const withFollow = { ...c, follow: { body: { k: 180, damp: 14, gain: 0.04, max: 25 } } };
-    const spots: Partial<Record<AnchorId, Pt>> = { "limit-end": { x: 0, y: 200 }, "offscreen-right": { x: 500, y: 200 } };
+    const spots: Partial<Record<AnchorId, Pt>> = { "limit-end": { x: 0, y: 200 }, "card-right": { x: 500, y: 200 } };
     const e = new PetEngine(withFollow, "egg", { name: "드라코" }, (id) => spots[id] ?? null, "ok", 0);
     e.frame(0);
     e.play(["go"], 0);
@@ -114,7 +115,7 @@ describe("PetEngine", () => {
     const mid = e.frame(50).pos;
     expect(mid.x).toBeGreaterThan(100);
     expect(mid.x).toBeLessThan(500);
-    spots["offscreen-right"] = { x: 600, y: 100 };
+    spots["card-right"] = { x: 600, y: 100 };
     expect(e.frame(99).pos.x).toBeGreaterThan(550);
   });
 
@@ -197,5 +198,64 @@ describe("PetEngine", () => {
     const { e } = setup();
     e.play(["nope", "up"], 0);
     expect(e.frame(0).scriptId).toBe("up");
+  });
+  it("홈 아기의 쉬는 자리는 부르기 버튼이고, 쉬는 동안 hidden", () => {
+    const { e } = setup("baby");
+    const f = e.frame(0);
+    expect(f.pos).toEqual({ x: 100, y: 40 });
+    expect(f.hidden).toBe(true);
+    expect(e.out()).toBe(false);
+    e.play(["go"], 0);
+    expect(e.frame(10).hidden).toBe(false);
+    expect(e.out()).toBe(true);
+  });
+
+  it("방에서는 쉬는 자리가 room-rest이고 숨지 않는다", () => {
+    const e = new PetEngine(c, "baby", { name: "드라코" }, (id) => ({ "room-rest": { x: 150, y: 300 } } as Partial<Record<AnchorId, Pt>>)[id] ?? null, "ok", 0, { room: true });
+    const f = e.frame(0);
+    expect(f.pos).toEqual({ x: 150, y: 300 });
+    expect(f.hidden).toBe(false);
+  });
+
+  it("scroll 단계: 거리/속도만큼(최대 maxMs) 걸리고, 그동안 scrollY가 from→to", () => {
+    const focus: number[] = [];
+    const e = new PetEngine(c, "baby", { name: "드라코" }, () => ({ x: 0, y: 0 }), "ok", 0, {
+      room: false,
+      scrollRange: (to) => (to === "bottom" ? { from: 0, to: 1000 } : to === "top" ? { from: 1000, to: 0 } : null),
+      focus: (i) => focus.push(i),
+    });
+    e.playScripts([{ id: "s", steps: [{ do: "focus", index: 2 }, { do: "scroll", to: "bottom" }, { do: "scroll", to: "top", speed: 2500, maxMs: 300 }] }], 0);
+    expect(focus).toEqual([2]);
+    expect(e.frame(0).scrollY).toBeCloseTo(0);
+    expect(e.frame(1000).scrollY).toBeCloseTo(500, 0); // 500px/s → 2초 중 가운데
+    expect(e.frame(2000 + 150).scrollY).toBeCloseTo(500, 0); // 위로: 2500px/s면 400ms지만 최대 300ms
+    expect(e.frame(2400).scrollY).toBeNull();
+  });
+
+  it("scroll 목표가 없으면(초점 없음) 바로 다음 단계, 6초를 넘지 않는다", () => {
+    const e = new PetEngine(c, "baby", { name: "드라코" }, () => ({ x: 0, y: 0 }), "ok", 0, {
+      room: false, scrollRange: (to) => (to === "bottom" ? { from: 0, to: 100_000 } : null),
+    });
+    e.playScripts([{ id: "s", steps: [{ do: "scroll", to: "focus" }, { do: "scroll", to: "bottom" }] }], 0);
+    expect(e.frame(1).scrollY).not.toBeNull();
+    expect(e.frame(6001).scrollY).toBeNull();
+  });
+
+  it("playScripts는 이름 있는 대본과 이름 없는 대본을 섞어 차례로 실행한다", () => {
+    const { e } = setup("baby");
+    e.playScripts(["chain", { id: "made", steps: [{ do: "wait", ms: 30 }] }], 0);
+    expect(e.frame(0).scriptId).toBe("chain");
+    expect(e.frame(15).scriptId).toBe("up");
+    expect(e.frame(120).scriptId).toBe("made");
+  });
+
+  it("끊으면 스크롤도 멈춘다", () => {
+    const e = new PetEngine(c, "baby", { name: "드라코" }, () => ({ x: 0, y: 0 }), "ok", 0, {
+      room: false, scrollRange: () => ({ from: 0, to: 1000 }),
+    });
+    e.playScripts([{ id: "s", steps: [{ do: "scroll", to: "bottom" }] }], 0);
+    e.frame(100);
+    e.play(["home"], 100);
+    expect(e.frame(116).scrollY).toBeNull();
   });
 });

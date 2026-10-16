@@ -13,6 +13,8 @@ export type Target = AnchorId | "rest";
  * - fx: 속성 효과(at은 효과가 향하는 자리). wait: false면 켜 두고 바로 다음 단계
  * - say: 말풍선({name}은 애칭). 기다리지 않는다
  * - face: 보는 쪽, grow: 단계 바꾸기(부화), signal: 화면에 알림, wait: 기다림
+ * - scroll: 화면을 목표(bottom 맨 아래·top 맨 위·focus 초점 줄이 화면 45% 높이)까지 일정 속도로 스크롤(speed px/s 기본 500, 최대 maxMs 기본 6000)
+ * - focus: 큰 결제 줄 중 index번째를 초점으로(-1이면 초점 없음). 화면이 그 줄을 tx-focus 자리로 잰다
  */
 export type Step =
   | { do: "fly"; to: Target; dx?: number; dy?: number; ms?: number; arc?: number; wobble?: number; scale?: number; clip?: string | null }
@@ -24,7 +26,9 @@ export type Step =
   | { do: "face"; dir: 1 | -1 }
   | { do: "grow"; to: PetStage }
   | { do: "signal"; name: string }
-  | { do: "wait"; ms: number };
+  | { do: "wait"; ms: number }
+  | { do: "scroll"; to: "bottom" | "top" | "focus"; speed?: number; maxMs?: number }
+  | { do: "focus"; index: number };
 
 /** 대본: 단계 목록. rig는 이 대본에서 쓸 뼈대(부화 중 알 → 아기), then은 끝나면 이어 갈 대본 */
 export type Script = { id: string; steps: Step[]; rig?: PetStage; then?: string };

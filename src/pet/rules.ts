@@ -23,11 +23,6 @@ export function moodOf(total: number, limit: number | null): Mood {
   return r <= 0.5 ? "ok" : r < 0.85 ? "caution" : r <= 1 ? "bad" : "over";
 }
 
-/** 알의 금: 부화도 30·60·90%에서 한 단계씩 */
-export function crackLevel(growth: number): 0 | 1 | 2 | 3 {
-  return growth >= 90 ? 3 : growth >= 60 ? 2 : growth >= 30 ? 1 : 0;
-}
-
 /** 달력으로 1달 뒤(UTC). 말일은 그 달 마지막 날로(DB의 interval '1 month'와 같다) */
 export function addOneMonth(d: Date): Date {
   const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1, d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds(), d.getUTCMilliseconds()));

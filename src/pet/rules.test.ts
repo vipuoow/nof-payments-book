@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addOneMonth, bigTxs, bigTxThreshold, crackLevel, daysMet, daysToHatch, eggBubble, moodOf, needsHatch, petNickname } from "./rules";
+import { addOneMonth, bigTxs, bigTxThreshold, daysMet, daysToHatch, eggBubble, moodOf, needsHatch, petNickname } from "./rules";
 
 describe("petNickname", () => {
   it("앞뒤 공백(전각·줄바꿈 포함)을 지운 1~10글자", () => {
@@ -26,12 +26,6 @@ describe("moodOf", () => {
     expect(moodOf(10, null)).toBe("none");
     expect(moodOf(10, 0)).toBe("none");
     expect(moodOf(-500, 100)).toBe("ok");
-  });
-});
-
-describe("crackLevel", () => {
-  it("30·60·90%에서 한 단계씩", () => {
-    expect([0, 29, 30, 59, 60, 89, 90, 100].map(crackLevel)).toEqual([0, 0, 1, 1, 2, 2, 3, 3]);
   });
 });
 

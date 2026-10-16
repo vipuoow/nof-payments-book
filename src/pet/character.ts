@@ -30,7 +30,8 @@ export type FxCtx = {
  */
 export type FxDef = {
   draw: (c: FxCtx) => ReactNode;
-  bar?: (c: FxCtx) => { push?: number; scorch?: number };
+  /** pull: 한도 카드를 끄는 px(+오른쪽) */
+  bar?: (c: FxCtx) => { push?: number; scorch?: number; pull?: number };
 };
 
 /** 캐릭터 하나의 설정. 캐릭터를 늘릴 때는 src/pet/characters/<id>/에 이것 하나를 더한다 */
@@ -50,13 +51,13 @@ export type Character = {
   /** 동작 줄이기에서 눌렀을 때 말풍선 */
   lines: Record<Mood, string>;
   /** 대본이 다 끝났는데 쉬는 자리가 아니면 실행할 돌아가기 대본 */
-  returnTo: Partial<Record<PetStage, string>>;
+  returnTo: Partial<Record<PetStage, { home?: string; room?: string }>>;
   /** fly 단계에 clip이 없을 때 나는 동안의 동작 */
   flyClip: Partial<Record<PetStage, string>>;
-  /** 쉬는 자리와 크기 */
-  rest: (stage: PetStage, mood: Mood) => { to: AnchorId; scale: number };
-  /** 쉴 때 기본 자세(알의 금 단계 등) */
-  restPose: (stage: PetStage, growth: number) => Pose;
+  /** 쉬는 자리와 크기. hidden이면 그 자리에서 쉬는 동안 그리지 않는다(홈 부르기 버튼 안) */
+  rest: (stage: PetStage, mood: Mood, room: boolean) => { to: AnchorId; scale: number; hidden?: boolean };
+  /** 쉴 때 기본 자세 */
+  restPose: (stage: PetStage) => Pose;
   /** 따라오는 움직임(꼬리·날개·머리 스프링). 없으면 쓰지 않는다 */
   follow?: FollowSpec;
   /** 그림 파일이 없을 때 쓰는 임시 그림(코드로 그린 도형) */

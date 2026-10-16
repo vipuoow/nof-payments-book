@@ -56,7 +56,7 @@ describe("드라코 설정 검사(새 동작·대본을 더할 때 실수를 잡
 
   it("반응·짧은 반응·대기·돌아가기·나는 동작이 가리키는 것이 있다", () => {
     const lists = [draco.reactions, draco.shortReactions].flatMap((r) => Object.values(r).flatMap((m) => Object.values(m!).flat()));
-    for (const id of [...lists, ...Object.values(draco.idles).flat(), ...Object.values(draco.returnTo)]) {
+    for (const id of [...lists, ...Object.values(draco.idles).flat(), ...Object.values(draco.returnTo).flatMap((r) => Object.values(r!))]) {
       expect(draco.scripts[id!], id).toBeDefined();
     }
     for (const id of Object.values(draco.flyClip)) expect(draco.clips[id!], id).toBeDefined();
@@ -65,16 +65,10 @@ describe("드라코 설정 검사(새 동작·대본을 더할 때 실수를 잡
     }
   });
 
-  it("쉬는 자리: 알은 한도 선(한도 없으면 카드 오른쪽 위), 아기는 대기 자리에 작게", () => {
-    expect(draco.rest("egg", "ok")).toEqual({ to: "limit-end", scale: 1 });
-    expect(draco.rest("egg", "none")).toEqual({ to: "limit-card", scale: 1 });
-    expect(draco.rest("baby", "over").to).toBe("perch");
-    expect(draco.rest("baby", "ok").scale).toBeLessThan(0.7);
-  });
-
-  it("알의 금은 부화도를 따른다", () => {
-    expect(draco.restPose("egg", 10)).toEqual({ crack: { img: "none" } });
-    expect(draco.restPose("egg", 65)).toEqual({ crack: { img: "egg-crack-2" } });
+  it("쉬는 자리: 홈 아기는 부르기 버튼 안에 숨고, 알·방에서는 방 쉬는 자리", () => {
+    expect(draco.rest("baby", "ok", false)).toEqual({ to: "call", scale: 0.5, hidden: true });
+    expect(draco.rest("baby", "over", true).to).toBe("room-rest");
+    expect(draco.rest("egg", "ok", false).to).toBe("room-rest");
   });
 
   it("1-1은 알과 아기 뼈대가 있다", () => {

@@ -14,7 +14,7 @@ const LOOPS: Partial<Record<PetStage, Array<{ clip: string; every: number }>>> =
 };
 
 /** 작은 움직이는 미리보기(만나기·우리 캐릭터). 동작 줄이기면 멈춘 그림 */
-export function PetPreview({ characterId, stage, growth = 0, art = null, size = 120 }: {
+export function PetPreview({ characterId, stage, art = null, size = 120 }: {
   characterId: CharacterId; stage: PetStage; growth?: number; art?: Record<string, string> | null; size?: number;
 }) {
   const c = CHARACTERS[characterId];
@@ -32,7 +32,7 @@ export function PetPreview({ characterId, stage, growth = 0, art = null, size = 
     return () => cancelAnimationFrame(raf);
   }, []);
   if (!rig) return null;
-  const poses: Pose[] = [c.restPose(stage, growth)];
+  const poses: Pose[] = [c.restPose(stage)];
   for (const { clip, every } of LOOPS[stage] ?? []) {
     if (c.clips[clip]) poses.push(sampleClip(c.clips[clip], every ? t % every : t));
   }

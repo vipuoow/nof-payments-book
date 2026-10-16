@@ -29,8 +29,8 @@ describe("stepMs", () => {
   const clipMs = (id: string) => (id === "c" ? 300 : 0);
   const flyMs = () => 500;
   const cases: Array<[Step, number]> = [
-    [{ do: "fly", to: "perch" }, 500],
-    [{ do: "fly", to: "perch", ms: 200 }, 200],
+    [{ do: "fly", to: "call" }, 500],
+    [{ do: "fly", to: "call", ms: 200 }, 200],
     [{ do: "play", clip: "c" }, 300],
     [{ do: "play", clip: "c", ms: 900 }, 900],
     [{ do: "fx", fx: "flame", ms: 800 }, 800],
@@ -39,11 +39,14 @@ describe("stepMs", () => {
     [{ do: "wait", ms: 70 }, 70],
     [{ do: "layer", clip: "c" }, 0],
     [{ do: "face", dir: -1 }, 0],
-    [{ do: "place", to: "perch" }, 0],
+    [{ do: "place", to: "call" }, 0],
     [{ do: "grow", to: "baby" }, 0],
     [{ do: "signal", name: "x" }, 0],
   ];
   it.each(cases)("%j → %d", (step, ms) => expect(stepMs(step, clipMs, flyMs)).toBe(ms));
+  it("focus는 0ms, scroll은 엔진이 정한다(flyMs처럼 바깥에서)", () => {
+    expect(stepMs({ do: "focus", index: 0 }, () => 0, () => 0)).toBe(0);
+  });
 });
 
 describe("fill · pick", () => {
