@@ -188,8 +188,8 @@ export const fireFx: Record<string, FxDef> = {
   // 부화 중 아기 앞에 남는 아래 껍데기(처음 알 자리에 고정)
   "shell-bottom": {
     draw: (c) => (
-      <g transform={`translate(${c.start.x - 17 * c.scale} ${c.start.y - 42 * c.scale}) scale(${c.scale})`} opacity={env(c.u, 0.01, 0.15)}>
-        {c.img("egg-shell-bottom", 34, 42)}
+      <g transform={`translate(${c.start.x - 18 * c.scale} ${c.start.y - 42 * c.scale}) scale(${c.scale})`} opacity={env(c.u, 0.01, 0.15)}>
+        {c.img("egg-shell-bottom", 36, 42)}
       </g>
     ),
   },

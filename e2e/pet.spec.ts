@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { eggBubble } from "@/pet/rules";
 import { adminClient } from "../tests/helpers/db";
@@ -5,6 +7,8 @@ import { petGroup, petSettled as settled, petStage as stage, readyGroupFixture, 
 
 const db = adminClient();
 const egg = (page: Page) => page.getByRole("button", { name: "드라코 알" });
+/** 로컬 media/에 공통 알 그림이 있으면 실제 그림으로 그린다(그림이 없는 컴퓨터에서는 이 확인을 건너뛴다) */
+const hasEggArt = existsSync(join(process.cwd(), "media", "characters", "common", "egg-base.webp"));
 
 /** 알이 한도 막대 오른쪽 끝 바로 위에 있다 */
 async function expectEggOnBarEnd(page: Page) {
@@ -40,6 +44,7 @@ test("알은 한도 막대 끝에 놓이고, 스크롤해도 막대 끝에 붙�
   await expect(page.locator("main")).toHaveAttribute("data-pet", "");
   await settled(page);
   await expect(stage(page)).toHaveAttribute("data-pet-first", "egg-ok");
+  if (hasEggArt) await expect(stage(page).locator('image[href^="/media/characters/common/egg-base.webp?v="]')).toHaveCount(1);
   await expectEggOnBarEnd(page);
   // 휴대폰 WebKit은 마우스 휠을 못 쓴다: 실제 스크롤 이벤트가 나는 scrollBy로
   await page.evaluate(() => window.scrollBy(0, 160));

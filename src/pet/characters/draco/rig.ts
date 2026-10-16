@@ -3,14 +3,18 @@ import type { Rig } from "@/pet/rig";
 /**
  * 드라코 뼈대(설계 드라코 4-1 ①). 좌표는 화면 표시 크기(px, 크기 1 기준), 기준점은 발 사이 바닥(알은 알 바닥 가운데).
  * 그림이 오면 정리 도구가 낸 크기와 rig-map.json의 회전점으로 숫자만 바꾼다.
+ * 알 크기 36×42는 공통 알 그림(common, 같은 캔버스 자르기 720×846 → 218×256)의 비율이다.
  */
 export const eggRig: Rig = {
   id: "draco-egg",
   parts: [
+    // 빛: 공통 그림은 정사각형(rig-assets 256×256). 알 가운데에 알보다 크게 놓아 둘레로 퍼지게 한다
     { id: "glow", at: [0, -21], pivot: [32, 32], size: [64, 64], z: 0, img: "egg-glow", rest: { opacity: 0 } },
-    { id: "egg", at: [0, 0], pivot: [17, 42], size: [34, 42], z: 1, img: "egg-base" },
-    { id: "crack", parent: "egg", at: [0, 0], pivot: [17, 42], size: [34, 42], z: 2, img: "none" },
-    { id: "shell-top", parent: "egg", at: [0, -26], pivot: [17, 16], size: [34, 18], z: 3, img: "egg-shell-top", rest: { opacity: 0 } },
+    { id: "egg", at: [0, 0], pivot: [18, 42], size: [36, 42], z: 1, img: "egg-base" },
+    // 금 간 알은 알 전체 그림이라 알과 같은 자리·같은 크기로 덮는다
+    { id: "crack", parent: "egg", at: [0, 0], pivot: [18, 42], size: [36, 42], z: 2, img: "none" },
+    // 위 껍데기도 알 전체 크기 캔버스(위쪽에만 그림). 회전점은 껍데기 가운데
+    { id: "shell-top", parent: "egg", at: [0, -26], pivot: [18, 16], size: [36, 42], z: 3, img: "egg-shell-top", rest: { opacity: 0 } },
   ],
 };
 

@@ -48,7 +48,11 @@ const SHAPES: Record<DracoImg, (w: number, h: number) => ReactNode> = {
   "egg-crack-1": (w, h) => <g>{CRACKS.slice(0, 1).map((p, i) => crack(p, w, h, i))}</g>,
   "egg-crack-2": (w, h) => <g>{CRACKS.slice(0, 2).map((p, i) => crack(p, w, h, i))}</g>,
   "egg-crack-3": (w, h) => <g>{CRACKS.map((p, i) => crack(p, w, h, i))}</g>,
-  "egg-shell-top": (w, h) => <path d={`M0 ${h} C0 ${h * 0.3} ${w * 0.25} 0 ${w / 2} 0 C${w * 0.75} 0 ${w} ${h * 0.3} ${w} ${h} L${zigzag(w, h).split(" L").reverse().join(" L")}Z`} fill={CREAM} stroke={SHELL} strokeWidth={1.2} />,
+  // 실제 그림처럼 알 전체 크기 상자의 위쪽(약 43%)에만 그린다
+  "egg-shell-top": (w, full) => {
+    const h = full * 0.43;
+    return <path d={`M0 ${h} C0 ${h * 0.3} ${w * 0.25} 0 ${w / 2} 0 C${w * 0.75} 0 ${w} ${h * 0.3} ${w} ${h} L${zigzag(w, h).split(" L").reverse().join(" L")}Z`} fill={CREAM} stroke={SHELL} strokeWidth={1.2} />;
+  },
   "egg-shell-bottom": (w, h) => <path d={`M${zigzag(w, h * 0.42)} L${w} ${h * 0.68} C${w} ${h * 0.9} ${w * 0.78} ${h} ${w / 2} ${h} C${w * 0.22} ${h} 0 ${h * 0.9} 0 ${h * 0.68}Z`} fill={CREAM} stroke={SHELL} strokeWidth={1.2} />,
   "egg-glow": (w, h) => (
     <g>

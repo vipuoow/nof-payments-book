@@ -43,6 +43,8 @@ describe("MEDIA_FILES", () => {
 describe("characterFile", () => {
   it("영문 소문자·숫자·-와 .webp만 받는다", () => {
     expect(characterFile("draco", "egg-base.webp")).toBe(join("characters", "draco", "egg-base.webp"));
+    // 모든 캐릭터가 함께 쓰는 알 그림 폴더(주소 /media/characters/common/<파일>.webp)
+    expect(characterFile("common", "egg-crack-1.webp")).toBe(join("characters", "common", "egg-crack-1.webp"));
     const bad: Array<[string, string]> = [
       ["draco", "../x.webp"], ["Draco", "a.webp"], ["draco", "a.png"], ["..", "a.webp"],
       ["draco", ".webp"], ["draco", "a b.webp"], ["draco", "a.webp.webp"], ["dr/aco", "a.webp"],
