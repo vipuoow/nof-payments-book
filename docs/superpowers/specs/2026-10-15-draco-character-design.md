@@ -1,6 +1,6 @@
 # 가계부 친구 드라코 (1-1: 알·부화·날아다니는 캐릭터) 설계
 
-작성: 2026-10-15 · 상태: 검토 대기 · 그림 안내: [`docs/characters/draco/image-guide.md`](../../characters/draco/image-guide.md), 영문 명령: [`prompts-en.md`](../../characters/draco/prompts-en.md)
+작성: 2026-10-15 · 상태: 1-1 구현 완료(알은 실제 그림·아기는 임시 그림) · 계획: docs/superpowers/plans/2026-10-15-draco-1-1.md · 그림 안내: [`docs/characters/draco/image-guide.md`](../../characters/draco/image-guide.md), 영문 명령: [`prompts-en.md`](../../characters/draco/prompts-en.md)
 
 **왜**: 가계부를 매일 열 이유를 만든다. 가계부마다 캐릭터 한 마리를 함께 키우고, 돈을 아껴 쓰면 캐릭터가 자라고 기뻐하며, 많이 쓰면 걱정하거나 화를 낸다. 숫자를 읽지 않아도 캐릭터의 모습만 보고 이번 달 상태를 알 수 있어야 한다.
 
