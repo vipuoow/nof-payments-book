@@ -1,11 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { limitView } from "@/ledger/budget";
 import { CHARACTERS } from "@/pet/characters";
 import type { PetView } from "@/pet/data";
 import { moodOf } from "@/pet/rules";
-import PetStage, { type StageHandle } from "@/pet/stage";
+import type { StageHandle } from "@/pet/stage";
+
+// 그림판은 처음 그릴 때 화면 정보(document·window)를 읽으므로 서버에서 그리지 않는다(홈 pet-layer.tsx와 같음)
+const PetStage = dynamic(() => import("@/pet/stage"), { ssr: false });
 
 const MET_AT = "2026-10-01T00:00:00Z";
 
@@ -20,6 +24,12 @@ export function PetLab({ art }: { art: Record<string, string> | null }) {
   const [growth, setGrowth] = useState(0);
   const [stats, setStats] = useState({ fps: 0, jank: 0, drawing: false });
   const ref = useRef<StageHandle>(null);
+  // 그림판은 브라우저에서 늦게 불러오므로, 그림판이 붙기 전에는 재생 버튼을 막는다(누른 것이 사라지지 않게)
+  const [ready, setReady] = useState(false);
+  const attach = useCallback((h: StageHandle | null) => {
+    ref.current = h;
+    setReady(h !== null);
+  }, []);
   const times = useRef<number[]>([]);
   const jank = useRef(0);
   const view = limitView(ratio, 100);
@@ -92,14 +102,14 @@ export function PetLab({ art }: { art: Record<string, string> | null }) {
 
       <h2 className="mt-5 px-1 text-sm font-semibold">대본</h2>
       <div className="mt-2 flex flex-wrap gap-1.5">
-        {scripts.map((id) => <button key={id} type="button" className={chip} onClick={() => ref.current?.run([id])}>{id}</button>)}
+        {scripts.map((id) => <button key={id} type="button" disabled={!ready} className={chip} onClick={() => ref.current?.run([id])}>{id}</button>)}
       </div>
       <h2 className="mt-5 px-1 text-sm font-semibold">동작</h2>
       <div className="mt-2 flex flex-wrap gap-1.5">
-        {clips.map((id) => <button key={id} type="button" className={chip} onClick={() => ref.current?.play(id)}>{id}</button>)}
+        {clips.map((id) => <button key={id} type="button" disabled={!ready} className={chip} onClick={() => ref.current?.play(id)}>{id}</button>)}
       </div>
 
-      <PetStage key={`${stage}-${growth}`} ref={ref} pet={pet} mood={mood} art={art} lab onFrame={onFrame} />
+      <PetStage key={`${stage}-${growth}`} ref={attach} pet={pet} mood={mood} art={art} lab onFrame={onFrame} />
     </main>
   );
 }

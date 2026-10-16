@@ -2,8 +2,9 @@ import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:f
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 
-// 개발 서버는 MEDIA_DIR이 없으면 저장소의 media/ 폴더를 쓴다(git에는 올리지 않는다)
-const dir = join(process.cwd(), "media");
+// 개발 서버와 같은 영상 폴더: 테스트가 켠 서버는 playwright.config.ts의 MEDIA_DIR(테스트용 폴더),
+// 없으면 저장소의 media/ 폴더(git에는 올리지 않는다)
+const dir = process.env.MEDIA_DIR || join(process.cwd(), "media");
 const video = join(dir, "landing.mp4");
 let created = false;
 
