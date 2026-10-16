@@ -1,10 +1,18 @@
+import { ease } from "@/pet/anim";
 import type { FxCtx, FxDef } from "@/pet/character";
 
 /**
  * ④ 불 속성 효과(설계 드라코 4-1). 만화풍으로 겹겹이 칠한 불꽃 모양.
- * 막대에는 신호만 준다: push(막대가 밀리는 px), scorch(끝 그을림 0~1).
+ * 막대에는 신호만 준다: push(막대가 밀리는 px), scorch(끝 그을림 0~1). 한도 카드에는 pull(카드 너비 비율, +오른쪽).
  */
 const DROP = "M0 -10 C6 -4 7 3 0 8 C-7 3 -6 -4 0 -10Z";
+/** 카드를 끝까지 끌어내는 시간(ms). 그 뒤에는 효과가 끝날 때까지 밖에 머문다 */
+const CARD_OUT_MS = 300;
+/** 끌어 나가기(dir -1 왼쪽, 1 오른쪽): 0에서 점점 빠르게 카드 너비만큼 나가 머문다 */
+const cardOut = (dir: -1 | 1): FxDef => ({ draw: () => null, bar: (c) => ({ pull: dir * ease("in", c.t / CARD_OUT_MS) }) });
+/** 들어오기(움직이는 쪽 dir): 반대쪽 바깥에서 감속하며 제자리(0)로 */
+const cardIn = (dir: -1 | 1): FxDef => ({ draw: () => null, bar: (c) => ({ pull: dir * ease("out", c.u) - dir }) });
+
 /** 켜지고 꺼지는 정도(0~1) */
 const env = (u: number, inn = 0.12, out = 0.2) => Math.max(0, Math.min(1, u / inn, (1 - u) / out));
 
@@ -42,9 +50,12 @@ function Star({ x, y, s, o }: { x: number; y: number; s: number; o: number }) {
 }
 
 export const fireFx: Record<string, FxDef> = {
-  // 한도 카드 끌어 넘기기(설계 고침 4장): 바깥으로 끌었다 제자리로. 그림은 드라코 팔이 대신한다
-  "card-pull-left": { draw: () => null, bar: (c) => ({ pull: -70 * Math.sin(Math.PI * c.u) }) },
-  "card-pull-right": { draw: () => null, bar: (c) => ({ pull: 70 * Math.sin(Math.PI * c.u) }) },
+  // 한도 카드 끌어 넘기기(설계 달 넘기기 2026-10-16): 드라코가 카드를 화면 밖으로 끌어내고, 새 달 카드는 반대쪽에서 들어온다.
+  // 이름의 left/right는 카드가 움직이는 쪽. 그림은 드라코 팔이 대신한다
+  "card-out-left": cardOut(-1),
+  "card-out-right": cardOut(1),
+  "card-in-left": cardIn(-1),
+  "card-in-right": cardIn(1),
   flame: {
     draw: (c) => stream(c, 1),
     bar: (c) => ({ push: 7 * env(c.u), scorch: Math.min(0.6, c.u * 1.5) }),

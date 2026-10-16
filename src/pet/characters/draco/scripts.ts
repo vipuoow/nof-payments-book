@@ -36,15 +36,27 @@ export const scripts: Record<string, Script> = Object.fromEntries([
   s("go-home", [{ do: "focus", index: -1 }, { do: "layer", clip: null }, { do: "fly", to: "call", scale: 0.5, arc: 0.2 }, { do: "play", clip: "shrink" }]),
   // 둘러보기 시작: 화면 위쪽 3분의 1로 가서 내려다본다
   s("browse-in", [{ do: "layer", clip: null }, { do: "fly", to: "browse", scale: 0.9, ms: 500 }, { do: "face", dir: 1 }, { do: "layer", clip: "peer" }]),
-  // 달 넘기기: 다음 달이면 오른쪽 가장자리를 잡고 왼쪽으로, 지난달이면 반대
-  s("month-grab-right", [
-    { do: "layer", clip: null }, { do: "fly", to: "card-right", dx: 4, ms: 380, scale: 0.9 }, { do: "face", dir: -1 },
-    { do: "fx", fx: "card-pull-left", ms: 900, wait: false }, { do: "play", clip: "grab", ms: 900 },
-  ]),
-  s("month-grab-left", [
-    { do: "layer", clip: null }, { do: "fly", to: "card-left", dx: -4, ms: 380, scale: 0.9 }, { do: "face", dir: 1 },
-    { do: "fx", fx: "card-pull-right", ms: 900, wait: false }, { do: "play", clip: "grab", ms: 900 },
-  ]),
+  // 달 넘기기(설계 달 넘기기 2026-10-16): 누르자마자 버튼에서 카드 가장자리로 빠르게 날아가 잡고 카드를 화면 밖으로 끌어낸다.
+  // 끌기 시작하고 조금 뒤 "flip"(넘겨도 돼)을 보내면 그때 달 바꾸기가 시작된다. 다음 달이면 오른쪽 가장자리를 잡고 왼쪽으로, 지난달이면 반대
+  ...([["month-grab-right", "card-right", 4, -1, "card-out-left"], ["month-grab-left", "card-left", -4, 1, "card-out-right"]] as const).map(([id, edge, dx, face, out]) =>
+    s(id, [
+      // 앞 넘기기의 들어오기 효과가 남아 있으면 끈다
+      { do: "fx-stop", fx: "card-" },
+      { do: "layer", clip: null }, { do: "fly", to: edge, dx, ms: 250, scale: 0.9 }, { do: "face", dir: face },
+      // 끌어낸 카드는 새 달이 올 때까지 밖에 머문다(month-in이 끈다. 너무 오래면 저절로 돌아온다)
+      { do: "fx", fx: out, ms: 8000, wait: false }, { do: "play", clip: "grab", ms: 150 },
+      { do: "signal", name: "flip" },
+      { do: "play", clip: "grab", ms: 150 },
+    ])),
+  // 새 달 데이터를 기다리는 동안 카드 옆에서 붙잡고 있다(오래 걸리면 버튼으로)
+  s("month-hold", [{ do: "play", clip: "grab", ms: 4000 }]),
+  // 새 달이 옴: 손을 놓고 막대 위로 날아오르는 동안 새 카드가 반대쪽에서 감속하며 들어온다. 이어서 짧은 반응
+  ...([["month-in-left", "card-in-left"], ["month-in-right", "card-in-right"]] as const).map(([id, fx]) =>
+    s(id, [
+      { do: "fx-stop", fx: "card-" },
+      { do: "fx", fx, ms: 350, wait: false },
+      { do: "layer", clip: null }, { do: "fly", ...HOVER, ms: 350, scale: 1 }, { do: "layer", clip: "flap" }, { do: "face", dir: 1 },
+    ])),
 
   // ── 상태 보러가기(방) ──
   s("room-home", [{ do: "layer", clip: null }, { do: "fly", to: "rest", arc: 0.2 }, { do: "play", clip: "land" }]),

@@ -59,7 +59,7 @@ export function PetLab({ art }: { art: Record<string, string> | null }) {
   }, []);
 
   // 홈에서만 쓰는 대본은 방 칸에 부르기·카드·둘러보기 자리가 없어 엉뚱한 곳으로 날아가므로 뺀다
-  const HOME_ONLY = ["pop-out", "hover-bar", "browse-in", "go-home", "month-grab-left", "month-grab-right"];
+  const HOME_ONLY = ["pop-out", "hover-bar", "browse-in", "go-home", "month-grab-left", "month-grab-right", "month-hold", "month-in-left", "month-in-right"];
   const scripts = Object.keys(character.scripts).filter((id) =>
     HOME_ONLY.includes(id) ? false : stage === "egg" ? id.startsWith("egg-") || id === "hatch-egg" : !id.startsWith("egg-") && id !== "hatch-egg");
   const clips = Object.keys(character.clips).filter((id) => (stage === "egg" ? id.startsWith("egg-") : !id.startsWith("egg-")));

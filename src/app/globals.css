@@ -224,8 +224,8 @@ main { transition: transform .45s cubic-bezier(.2,.8,.2,1), filter .45s; transfo
 }
 .spend-bar[data-pet-scorching]::after { transition-duration: .3s; }
 @media (prefers-reduced-motion: reduce) { .spend-bar::after, .spend-bar[data-pet-scorching]::after { transition: none; } }
-/* 드라코가 한도 카드를 끌어 넘김(설계 고침 4장): 손으로 미는 transform과 따로 움직이게 translate를 쓴다 */
-.spend-slide { translate: calc(var(--pet-pull, 0) * 1px) 0; }
+/* 드라코가 한도 카드를 끌어 넘김(설계 달 넘기기): --pet-pull은 카드 너비 비율(−1~1). 손으로 미는 transform과 따로 움직이게 translate를 쓴다 */
+.spend-slide { translate: calc(var(--pet-pull, 0) * 100%) 0; }
 /* 드라코가 불을 뿜은 큰 결제 줄이 잠깐 그을림 */
 [data-pet-tx] { transition: background-color .5s; }
 [data-pet-tx][data-pet-scorching] { background-color: color-mix(in oklab, #ff8a3d calc(var(--pet-scorch, 0) * 30%), transparent); }

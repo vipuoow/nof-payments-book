@@ -52,7 +52,7 @@ export default function PetStage({ pet, mood, art, place, lab = false, limit = n
   const room = place === "room";
   const startStage: PetStage = needsHatch(pet) ? "egg" : pet.stage;
   const supported = !!character?.rigs[startStage] && !!character.rigs[pet.stage];
-  const { pending, dir } = useMonthSwitch();
+  const { pending, dir, setFlipper } = useMonthSwitch();
   const [view, setView] = useState<View | null>(null);
   const [hidden, setHidden] = useState(() => !room && zoomed());
   const [still, setStill] = useState(reduced);
@@ -63,6 +63,10 @@ export default function PetStage({ pet, mood, art, place, lab = false, limit = n
   const focus = useRef<HTMLElement | null>(null);
   const big = useRef<HTMLElement[]>([]);
   const monthDir = useRef<-1 | 0 | 1>(0);
+  /** 달 링크 넘기기: 드라코가 시작했나(바뀌는 중 effect가 대본을 다시 틀지 않게), 카드를 끌어냈나, "넘겨도 돼"를 기다리는 문지기 */
+  const flipOwned = useRef(false);
+  const pulled = useRef(false);
+  const flipDone = useRef<(() => void) | null>(null);
   const live = useRef<{ mood: Mood; still: boolean; hidden: boolean; script: string | null }>({ mood, still, hidden, script: null });
   const img = (key: string, w: number, h: number) => drawImg(character, art, key, w, h);
 
@@ -112,7 +116,7 @@ export default function PetStage({ pet, mood, art, place, lab = false, limit = n
     bar?.style.setProperty("--pet-push", push.toFixed(1));
     setScorch(bar, barScorch);
     for (const row of txRows()) setScorch(row, row === focus.current ? rowScorch : 0);
-    (q('[data-pet-anchor="limit-card"]') as HTMLElement | null)?.style.setProperty("--pet-pull", pull.toFixed(1));
+    (q('[data-pet-anchor="limit-card"]') as HTMLElement | null)?.style.setProperty("--pet-pull", pull.toFixed(3));
   }
 
   /** 본 장면 기록. 서버에 못 남겨도 다음에 다시 보일 뿐이라 조용히 넘긴다 */
@@ -133,7 +137,10 @@ export default function PetStage({ pet, mood, art, place, lab = false, limit = n
     if (!e) return;
     const f = e.frame(now);
     live.current.script = f.scriptId;
-    for (const s of e.takeSignals()) if (s === "hatched" && !lab) markSeen(e.stage);
+    for (const s of e.takeSignals()) {
+      if (s === "hatched" && !lab) markSeen(e.stage);
+      if (s === "flip") releaseFlip();
+    }
     if (f.scrollY !== null) window.scrollTo(0, f.scrollY);
     writeSignals(f);
     const r = room ? roomEl.current?.getBoundingClientRect() : null;
@@ -163,6 +170,24 @@ export default function PetStage({ pet, mood, art, place, lab = false, limit = n
     window.clearTimeout(idleTimer.current);
     if (list.length) engine.current?.playScripts(list, performance.now());
     kick();
+  }
+
+  /** 문지기에게 "넘겨도 돼"(드라코가 카드를 끌어내기 시작함, 또는 못 하게 됨) */
+  function releaseFlip() {
+    flipDone.current?.();
+    flipDone.current = null;
+  }
+
+  /** 달 링크(홈): 드라코가 카드를 잡아 끌어낸 뒤 넘기게 한다. 못 하면(동작 줄이기·거래 화면) null → 바로 넘어간다 */
+  function flip(d: -1 | 1): Promise<void> | null {
+    const e = engine.current;
+    if (!e || room || lab || live.current.still || live.current.hidden) return null;
+    releaseFlip();
+    monthDir.current = d;
+    flipOwned.current = true;
+    pulled.current = true;
+    run(plan({ kind: "month-start", dir: d, pull: true }));
+    return new Promise((res) => { flipDone.current = res; });
   }
 
   /** 부르기(홈): 보이는 결제 줄에서 큰 결제를 골라 둘러보기 줄을 만든다 */
@@ -235,6 +260,7 @@ export default function PetStage({ pet, mood, art, place, lab = false, limit = n
       } else run(plan({ kind: "open" }));
     } else kick();
     if (!room && callOnMount) call();
+    if (!room && !lab) setFlipper(flip);
 
     const onScroll = () => {
       if (!room && !e.busy() && !e.out()) return;
@@ -258,6 +284,7 @@ export default function PetStage({ pet, mood, art, place, lab = false, limit = n
     const onVisibility = () => {
       if (!document.hidden) return;
       e.settle();
+      releaseFlip();
       kick();
     };
     const zoom = new MutationObserver(() => {
@@ -266,7 +293,10 @@ export default function PetStage({ pet, mood, art, place, lab = false, limit = n
       if (z === live.current.hidden) return;
       live.current.hidden = z;
       setHidden(z);
-      if (z) e.settle();
+      if (z) {
+        e.settle();
+        releaseFlip();
+      }
       kick();
     });
     zoom.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
@@ -274,7 +304,10 @@ export default function PetStage({ pet, mood, art, place, lab = false, limit = n
     const onMotion = () => {
       live.current.still = mq.matches;
       setStill(mq.matches);
-      if (mq.matches) e.settle();
+      if (mq.matches) {
+        e.settle();
+        releaseFlip();
+      }
       kick();
     };
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -298,32 +331,49 @@ export default function PetStage({ pet, mood, art, place, lab = false, limit = n
       window.removeEventListener("keydown", onKey);
       document.removeEventListener("visibilitychange", onVisibility);
       mq.removeEventListener("change", onMotion);
+      if (!room && !lab) setFlipper(null);
+      releaseFlip();
       writeSignals(null);
     };
     // 처음 한 번만 만든다(애칭·단계가 바뀌면 key가 바뀌어 다시 만들어진다)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 보고 있는 달이 바뀜(홈): 넘기기 시작하면 카드를 잡고, 새 달이 뜨면 짧게 반응하고 버튼으로
+  // 보고 있는 달이 바뀜(홈). 달 링크는 드라코가 이미 카드를 끌어내는 중(flip)이라 그대로 두고, 손가락으로 민 것은 나와서 막대 위로.
+  // 새 달이 뜨면 (끌어냈으면 새 카드를 들여오고) 짧게 반응하고 버튼으로
   useEffect(() => {
     live.current.mood = mood;
     const e = engine.current;
     if (!e) return;
     e.setMood(mood);
     if (room || lab || live.current.still || live.current.hidden) {
+      // 드라코가 시작한 넘기기였어도 지금은 못 하므로 다음 바뀜을 막지 않게 지운다
+      if (pending) flipOwned.current = false;
       kick();
       return;
     }
     if (pending && dir) {
-      monthDir.current = dir;
-      run(plan({ kind: "month-start", dir }));
+      if (flipOwned.current) {
+        flipOwned.current = false;
+        kick();
+      } else {
+        monthDir.current = dir;
+        pulled.current = false;
+        run(plan({ kind: "month-start", dir }));
+      }
     } else if (!pending && monthDir.current) {
       const d = monthDir.current;
       monthDir.current = 0;
-      const next = plan({ kind: "month-end", dir: d });
-      // 새 달이 카드를 끌기 전에 와도 끌어 넘기기는 끝까지 보여 주고 이어서 반응한다
+      const p = pulled.current;
+      pulled.current = false;
+      const next = plan({ kind: "month-end", dir: d, pulled: p });
       const id = live.current.script;
-      if (id === "pop-out" || id?.startsWith("month-grab")) {
+      if (p && id?.startsWith("month-grab")) {
+        // 끌어내기는 끝까지 보여 주고, 붙잡고 기다리기(month-hold)는 건너뛰어 바로 새 카드를 들여온다
+        e.after(next, performance.now());
+        kick();
+      } else if (!p && (id === "pop-out" || id === "hover-bar")) {
+        // 손가락으로 민 뒤 막대 위로 가는 중이면 도착해서 반응한다
         e.enqueue(next, performance.now());
         kick();
       } else run(next);

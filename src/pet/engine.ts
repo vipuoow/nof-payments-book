@@ -116,6 +116,13 @@ export class PetEngine {
     else this.queue.push(...ok);
   }
 
+  /** 하던 대본은 끝까지 두고 남은 줄(then으로 이어질 것 포함)을 이것으로 바꾼다(하던 게 없으면 바로 시작). 없는 이름은 건너뛴다 */
+  after(list: Array<string | Script>, now: number) {
+    const ok = list.filter((x) => typeof x !== "string" || this.c.scripts[x]);
+    if (!this.run) this.playScripts(ok, now);
+    else this.queue = ok;
+  }
+
   /** 미리보기 화면용: 이름 없는 대본 하나 */
   playScript(script: Script, now: number) {
     this.replace([], script, now);
@@ -351,6 +358,9 @@ export class PetEngine {
         break;
       case "fx":
         this.fx.push({ id: `fx${this.seq++}`, fx: step.fx, start: at, ms: step.ms, at: step.at ?? null, origin: this.here() });
+        break;
+      case "fx-stop":
+        this.fx = this.fx.filter((f) => !f.fx.startsWith(step.fx));
         break;
       case "say":
         this.say(step.text, at, step.ms);

@@ -45,6 +45,7 @@ describe("드라코 설정 검사(새 동작·대본을 더할 때 실수를 잡
         expect(draco.fx[s.fx], `${id}: 효과 ${s.fx}`).toBeDefined();
         if (s.at) expect(targets.has(s.at), `${id}: 자리 ${s.at}`).toBe(true);
       }
+      if (s.do === "fx-stop") expect(Object.keys(draco.fx).some((k) => k.startsWith(s.fx)), `${id}: 끌 효과 ${s.fx}`).toBe(true);
       if (s.do === "grow") expect(draco.rigs[s.to], `${id}: 뼈대 ${s.to}`).toBeDefined();
     };
     for (const [id, script] of Object.entries(draco.scripts)) {
@@ -77,6 +78,31 @@ describe("드라코 설정 검사(새 동작·대본을 더할 때 실수를 잡
 
   it("1-1은 알과 아기 뼈대가 있다", () => {
     expect(PET_STAGES.filter((s) => draco.rigs[s])).toEqual(["egg", "baby"]);
+  });
+});
+
+describe("달 넘기기 대본", () => {
+  const steps = (id: string) => draco.scripts[id].steps;
+  it.each([["month-grab-left", "card-left", "card-out-right"], ["month-grab-right", "card-right", "card-out-left"]] as const)(
+    "%s: 카드 가장자리로 빠르게(0.3초 안) 날아가 잡고, 끌어내기 시작한 뒤 'flip' 신호를 보낸다",
+    (id, edge, out) => {
+      const s = steps(id);
+      const fly = s.find((x) => x.do === "fly");
+      expect(fly).toMatchObject({ to: edge });
+      expect((fly as { ms?: number }).ms).toBeLessThanOrEqual(300);
+      const fx = s.findIndex((x) => x.do === "fx" && x.fx === out);
+      const flip = s.findIndex((x) => x.do === "signal" && x.name === "flip");
+      expect(fx).toBeGreaterThan(-1);
+      expect(flip).toBeGreaterThan(fx);
+      // 신호까지(날기 + 끌기 시작) 0.5초 안
+      const ms = s.slice(0, flip).reduce((sum, x) => sum + ("ms" in x && x.do !== "fx" ? x.ms ?? 0 : 0), 0);
+      expect(ms).toBeLessThanOrEqual(500);
+    },
+  );
+  it.each([["month-in-left", "card-in-left"], ["month-in-right", "card-in-right"]] as const)("%s: 끌어낸 효과를 끄고 새 카드를 들여온다", (id, fx) => {
+    const s = steps(id);
+    expect(s[0]).toEqual({ do: "fx-stop", fx: "card-" });
+    expect(s.some((x) => x.do === "fx" && x.fx === fx)).toBe(true);
   });
 });
 

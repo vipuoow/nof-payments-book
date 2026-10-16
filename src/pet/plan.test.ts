@@ -25,9 +25,17 @@ describe("queueFor — 홈", () => {
   it("이미 나와 있으면 부르기는 무시", () => {
     expect(queueFor({ kind: "call" }, { ...base, out: true })).toEqual([]);
   });
-  it("달 넘기기: 숨어 있으면 튀어나와서, 나와 있으면 바로 가장자리를 잡는다", () => {
-    expect(ids(queueFor({ kind: "month-start", dir: 1 }, base))).toEqual(["pop-out", "month-grab-right"]);
-    expect(ids(queueFor({ kind: "month-start", dir: -1 }, { ...base, out: true }))).toEqual(["month-grab-left"]);
+  it("달 넘기기(링크): 숨어 있어도 바로 카드 가장자리로 날아가 잡아 끌어내고, 새 달이 올 때까지 붙잡고 있다", () => {
+    expect(ids(queueFor({ kind: "month-start", dir: 1, pull: true }, base))).toEqual(["month-grab-right", "month-hold"]);
+    expect(ids(queueFor({ kind: "month-start", dir: -1, pull: true }, { ...base, out: true }))).toEqual(["month-grab-left", "month-hold"]);
+  });
+  it("달 넘기기(손가락 밀기): 드라코는 카드를 잡지 않고 나와서 막대 위로만", () => {
+    expect(ids(queueFor({ kind: "month-start", dir: 1 }, base))).toEqual(["pop-out", "hover-bar"]);
+    expect(ids(queueFor({ kind: "month-start", dir: -1 }, { ...base, out: true }))).toEqual(["hover-bar"]);
+  });
+  it("새 달이 오면: 끌어냈으면 새 카드를 반대쪽에서 들여오고, 짧게 반응한 뒤 버튼으로", () => {
+    expect(ids(queueFor({ kind: "month-end", dir: 1, pulled: true }, base))).toEqual(["month-in-left", "baby-ok-short", "go-home"]);
+    expect(ids(queueFor({ kind: "month-end", dir: -1, pulled: true }, { ...base, mood: "none" }))).toEqual(["month-in-right", "go-home"]);
     expect(ids(queueFor({ kind: "month-end", dir: 1 }, base))).toEqual(["baby-ok-short", "go-home"]);
     expect(ids(queueFor({ kind: "month-end", dir: 1 }, { ...base, mood: "none" }))).toEqual(["go-home"]);
   });

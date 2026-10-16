@@ -11,6 +11,7 @@ export type Target = AnchorId | "rest";
  * - play: 동작 재생(ms를 주면 그만큼, 반복 동작은 ms가 필요하다)
  * - layer: 계속 겹쳐 재생할 동작(정지 비행의 날갯짓). null이면 끔
  * - fx: 속성 효과(at은 효과가 향하는 자리). wait: false면 켜 두고 바로 다음 단계
+ * - fx-stop: 이름이 fx로 시작하는 켜진 효과를 끈다(효과는 대본이 바뀌어도 남으므로 끝낼 때 쓴다)
  * - say: 말풍선({name}은 애칭). 기다리지 않는다
  * - face: 보는 쪽, grow: 단계 바꾸기(부화), signal: 화면에 알림, wait: 기다림
  * - scroll: 화면을 목표(bottom 맨 아래·top 맨 위·focus 초점 줄이 화면 45% 높이)까지 일정 속도로 스크롤(speed px/s 기본 500, 최대 maxMs 기본 6000)
@@ -22,6 +23,7 @@ export type Step =
   | { do: "play"; clip: string; ms?: number }
   | { do: "layer"; clip: string | null }
   | { do: "fx"; fx: string; ms: number; at?: AnchorId; wait?: boolean }
+  | { do: "fx-stop"; fx: string }
   | { do: "say"; text: string; ms?: number }
   | { do: "face"; dir: 1 | -1 }
   | { do: "grow"; to: PetStage }

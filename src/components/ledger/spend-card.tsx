@@ -30,7 +30,8 @@ export function SpendCard({
   function go(dir: -1 | 1) {
     const target = dir < 0 ? nav.prev : nav.next;
     settle();
-    if (target) switchTo(target.href, target.label, dir);
+    // 손가락으로 민 것은 드라코를 기다리지 않고 바로
+    if (target) switchTo(target.href, target.label, dir, { now: true });
   }
   /** 끌던 자리에서 가운데로 미끄러져 돌아온다 */
   function settle() {

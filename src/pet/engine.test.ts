@@ -295,4 +295,25 @@ describe("PetEngine", () => {
     e.play(["home"], 100);
     expect(e.frame(116).scrollY).toBeNull();
   });
+
+  it("fx-stop: 이름이 그것으로 시작하는 켜진 효과를 끈다(대본이 바뀌어도 남는 효과를 끝낼 때)", () => {
+    const withCard: Character = { ...c, fx: { flame: { draw: () => null }, "card-out": { draw: () => null }, "card-in": { draw: () => null } } };
+    const e = new PetEngine(withCard, "baby", { name: "드라코" }, () => ({ x: 0, y: 0 }), "ok", 0);
+    e.playScripts([{ id: "a", steps: [{ do: "fx", fx: "card-out", ms: 5000, wait: false }, { do: "fx", fx: "flame", ms: 5000, wait: false }] }], 0);
+    expect(e.frame(10).fx.map((f) => f.fx)).toEqual(["card-out", "flame"]);
+    e.playScripts([{ id: "b", steps: [{ do: "fx-stop", fx: "card-" }, { do: "fx", fx: "card-in", ms: 300, wait: false }, { do: "wait", ms: 50 }] }], 20);
+    expect(e.frame(30).fx.map((f) => f.fx)).toEqual(["flame", "card-in"]);
+  });
+
+  it("after: 하던 대본은 끝까지 두고 남은 줄만 바꾼다(하던 게 없으면 바로)", () => {
+    const { e } = setup("baby");
+    e.play(["chain", "hi"], 0);
+    e.after(["home"], 5);
+    expect(e.frame(5).scriptId).toBe("chain");
+    // chain의 then(up)은 남은 줄이라 버려진다
+    expect(e.frame(15).scriptId).toBe("home");
+    const idle = setup("baby").e;
+    idle.after(["hi"], 0);
+    expect(idle.frame(0).scriptId).toBe("hi");
+  });
 });

@@ -106,20 +106,62 @@ test("결제가 하나도 없으면 둘러보지 않고 반응만 한 뒤 버튼
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
-test("달 넘기기: 숨어 있어도 드라코가 나와 카드를 끌어 넘기고, 연달아 넘겨도 끝에는 버튼에 들어가 있다", async ({ page, context }) => {
+const pullOf = (page: Page) => page.locator('[data-pet-anchor="limit-card"]').evaluate((el) => Number(getComputedStyle(el).getPropertyValue("--pet-pull") || "0"));
+/** 달 링크를 누르고, 자리표시가 처음 보인 순간의 드라코 대본·카드 끌기 값·누른 뒤 지난 ms를 잰다 */
+async function clickAndWatch(page: Page, name: string) {
+  await page.evaluate(() => {
+    const w = window as unknown as { __flip?: unknown; __clickAt?: number };
+    w.__flip = null;
+    const seen = () => {
+      if (w.__flip || !document.querySelector('[data-testid="month-skeleton"]')) return false;
+      const card = document.querySelector('[data-pet-anchor="limit-card"]')!;
+      w.__flip = {
+        script: document.querySelector(".pet-stage")?.getAttribute("data-pet-script") ?? null,
+        pull: Number(getComputedStyle(card).getPropertyValue("--pet-pull") || "0"),
+        ms: performance.now() - (w.__clickAt ?? 0),
+      };
+      return true;
+    };
+    const mo = new MutationObserver(() => { if (seen()) mo.disconnect(); });
+    mo.observe(document.body, { childList: true, subtree: true });
+    document.addEventListener("click", () => { w.__clickAt = performance.now(); }, { capture: true, once: true });
+  });
+  await page.getByRole("link", { name, exact: true }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __flip?: unknown }).__flip), { timeout: 5_000 }).toBeTruthy();
+  return page.evaluate(() => (window as unknown as { __flip: { script: string | null; pull: number; ms: number } }).__flip);
+}
+
+test("달 넘기기: 링크를 누르면 드라코가 먼저 카드를 잡아 끌어낸 뒤 달이 바뀌고, 새 카드가 들어와 제자리", async ({ page, context }) => {
   test.setTimeout(60_000);
   const g = await babyHome("e2e-pet-month", [5_000]);
   await signIn(context, g.owner.email);
   await page.goto("/");
   await homeIn(page);
-  const card = page.locator('[data-pet-anchor="limit-card"]');
-  await page.getByRole("link", { name: "이전 달", exact: true }).click();
-  await expect(stage(page)).toHaveAttribute("data-pet-script", "month-grab-left", { timeout: 5_000 });
-  await expect.poll(async () => Number(await card.evaluate((el) => getComputedStyle(el).getPropertyValue("--pet-pull") || "0"))).toBeGreaterThan(5);
-  await page.getByRole("link", { name: "이전 달", exact: true }).click();
-  await page.getByRole("link", { name: "다음 달", exact: true }).click();
+  const flip = await clickAndWatch(page, "이전 달");
+  // 자리표시가 보이기 전에 드라코가 이미 왼쪽 가장자리를 잡고 카드를 오른쪽으로 끌어내는 중
+  expect(flip.script).toBe("month-grab-left");
+  expect(flip.pull).toBeGreaterThan(0);
+  expect(flip.ms).toBeLessThan(1500);
+  // 새 달이 오면 카드는 제자리로 돌아오고 드라코는 버튼으로
+  await expect(page.getByTestId("month-skeleton")).toHaveCount(0, { timeout: 10_000 });
   await homeIn(page);
-  expect(Number(await card.evaluate((el) => getComputedStyle(el).getPropertyValue("--pet-pull") || "0"))).toBe(0);
+  expect(await pullOf(page)).toBe(0);
+});
+
+test("달 넘기기: 연달아 넘겨도 매번 드라코가 넘기고, 끝에는 버튼에 들어가 있고 카드는 제자리", async ({ page, context }) => {
+  test.setTimeout(60_000);
+  const g = await babyHome("e2e-pet-month-many", [5_000]);
+  await signIn(context, g.owner.email);
+  await page.goto("/");
+  await homeIn(page);
+  for (const name of ["이전 달", "이전 달", "다음 달"]) {
+    const flip = await clickAndWatch(page, name);
+    expect(flip.script).toBe(name === "이전 달" ? "month-grab-left" : "month-grab-right");
+    expect(Math.abs(flip.pull)).toBeGreaterThan(0);
+    await expect(page.getByTestId("month-skeleton")).toHaveCount(0, { timeout: 10_000 });
+  }
+  await homeIn(page);
+  expect(await pullOf(page)).toBe(0);
 });
 
 test("그림판 코드가 불러지기 전에 눌러도 부르기가 버려지지 않는다", async ({ page, context }) => {
@@ -153,6 +195,16 @@ test.describe("동작 줄이기", () => {
     await call(page).click();
     await expect(page.getByTestId("pet-bubble")).toContainText("이번 달 큰 결제 2건이 있어요");
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    expect(await out(page)).toBe("no");
+  });
+  test("달 링크를 누르면 드라코를 기다리지 않고 바로 자리표시(드라코는 나오지 않음)", async ({ page, context }) => {
+    const g = await babyHome("e2e-pet-still-month", [5_000]);
+    await signIn(context, g.owner.email);
+    await page.goto("/");
+    await expect(stage(page)).toHaveAttribute("data-pet-motion", "still", { timeout: 15_000 });
+    const flip = await clickAndWatch(page, "이전 달");
+    expect(flip.ms).toBeLessThan(300);
+    expect(flip.pull).toBe(0);
     expect(await out(page)).toBe("no");
   });
 });
