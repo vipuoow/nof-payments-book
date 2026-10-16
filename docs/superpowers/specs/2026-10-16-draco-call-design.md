@@ -1,6 +1,6 @@
 # 가계부 친구 드라코 1-1 고침: 부르기·결제 둘러보기·달 넘기기 설계
 
-상태: 검토 대기 · 바탕: `docs/superpowers/specs/2026-10-15-draco-character-design.md`(1-1 설계)를 이 문서가 고친다
+상태: 구현 완료 · 계획: docs/superpowers/plans/2026-10-16-draco-call.md · 바탕: `docs/superpowers/specs/2026-10-15-draco-character-design.md`(1-1 설계)를 이 문서가 고친다
 
 **왜 바꾸나**: 1-1을 만들어 보니 캐릭터가 홈 위에 늘 떠서 혼자 움직였고, 앱에서 일어나는 일과 이어지는 데가 보이지 않았다. 움직임도 딱딱하고 기계적이었다(2026-10-16 사용자 확인).
 

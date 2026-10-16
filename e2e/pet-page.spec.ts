@@ -18,6 +18,7 @@ test("상태 보러가기: 메뉴에서 열면 알과 부화 상태를 보여 �
   await expect(page.getByRole("heading", { name: "상태 보러가기" })).toBeVisible();
   await expect(page.getByTestId("pet-name")).toHaveText("드라코");
   await expect(page.getByRole("meter", { name: "부화도" })).toHaveAttribute("aria-valuenow", "40");
+  await expect(page.getByText(/알 · 만난 지 \d+일째/)).toBeVisible();
   await expect(page.getByText(/부화까지 최소 \d+일/)).toBeVisible();
   await expect(room(page)).toHaveAttribute("data-pet-stage", "egg", { timeout: 15_000 });
   await page.getByRole("button", { name: "드라코 알" }).click();
@@ -80,7 +81,11 @@ test.describe("동작 줄이기", () => {
     const g = await petGroup("e2e-pet-room-still", { met_at: new Date(Date.now() - 35 * DAY).toISOString(), growth: 100 });
     await signIn(context, g.owner.email);
     await page.goto("/pet");
+    // 부화 장면을 건너뛰었는지: 그림판이 뜬 직후부터 hatch-egg 대본이 한 번도 나오면 안 된다
+    await expect(room(page)).toBeAttached({ timeout: 15_000 });
+    await expect(room(page)).not.toHaveAttribute("data-pet-script", "hatch-egg");
     await expect(room(page)).toHaveAttribute("data-pet-stage", "baby", { timeout: 15_000 });
+    await expect(room(page)).not.toHaveAttribute("data-pet-script", "hatch-egg");
     await expect.poll(() => seenOf(g.owner.userId)).toBe("baby");
   });
 });
