@@ -27,25 +27,50 @@ export function ease(kind: Ease = "inOut", u: number): number {
   }
 }
 
-/** 한 부품의 t 시각 값. 값마다 그 값을 가진 앞뒤 열쇠를 찾아 잇는다(다음 열쇠의 이어짐을 쓴다) */
+/**
+ * 한 부품의 t 시각 값. 값마다 그 값을 가진 열쇠끼리 잇는다.
+ * 다음 열쇠에 이어짐(ease)을 적었으면 그 이어짐으로, 아니면 앞뒤 열쇠까지 보는 곡선(단조 3차)으로 잇는다.
+ * 곡선은 열쇠를 지날 때 멈추지 않고, 오르내림이 바뀌는 열쇠에서는 넘치지 않게 멈춘다.
+ */
 export function sampleTrack(keys: Key[], t: number): Partial<PartPose> {
   const out: Partial<PartPose> = {};
   for (const f of NUM_FIELDS) {
-    let prev: Key | undefined;
-    let next: Key | undefined;
-    for (const k of keys) {
-      if (k[f] === undefined) continue;
-      if (k.t <= t) prev = k;
-      else { next = k; break; }
-    }
-    if (prev && next) out[f] = prev[f]! + (next[f]! - prev[f]!) * ease(next.ease, (t - prev.t) / (next.t - prev.t));
-    else if (prev) out[f] = prev[f];
-    else if (next) out[f] = next[f];
+    const ks = keys.filter((k) => k[f] !== undefined);
+    if (!ks.length) continue;
+    let i = -1;
+    while (i + 1 < ks.length && ks[i + 1].t <= t) i++;
+    if (i < 0) { out[f] = ks[0][f]; continue; }
+    if (i >= ks.length - 1) { out[f] = ks[ks.length - 1][f]; continue; }
+    const a = ks[i];
+    const b = ks[i + 1];
+    const u = (t - a.t) / (b.t - a.t);
+    out[f] = b.ease ? a[f]! + (b[f]! - a[f]!) * ease(b.ease, u) : hermite(ks, f, i, u);
   }
   const imgs = keys.filter((k) => k.img !== undefined);
   const at = [...imgs].reverse().find((k) => k.t <= t) ?? imgs[0];
   if (at) out.img = at.img;
   return out;
+}
+
+/** 단조 3차 에르미트(Fritsch–Carlson). 끝 열쇠의 기울기는 0(부드럽게 출발·도착) */
+function hermite(ks: Key[], f: NumField, i: number, u: number): number {
+  const v = (j: number) => ks[j][f]!;
+  const dt = (j: number) => ks[j + 1].t - ks[j].t;
+  const d = (j: number) => (v(j + 1) - v(j)) / dt(j);
+  const slope = (j: number): number => {
+    if (j <= 0 || j >= ks.length - 1) return 0;
+    const l = d(j - 1);
+    const r = d(j);
+    if (l * r <= 0) return 0;
+    const m = (l + r) / 2;
+    return Math.sign(m) * Math.min(Math.abs(m), 3 * Math.abs(l), 3 * Math.abs(r));
+  };
+  const h = dt(i);
+  const m0 = slope(i) * h;
+  const m1 = slope(i + 1) * h;
+  const u2 = u * u;
+  const u3 = u2 * u;
+  return (2 * u3 - 3 * u2 + 1) * v(i) + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * v(i + 1) + (u3 - u2) * m1;
 }
 
 /** 동작의 elapsed ms 시각 자세. 반복 동작은 길이로 나눈 나머지, 한 번 동작은 끝에서 멈춘다 */

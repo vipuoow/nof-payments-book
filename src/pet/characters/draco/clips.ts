@@ -1,17 +1,5 @@
-import type { Clip, Key } from "@/pet/anim";
-
-/** 떨기 열쇠: every ms마다 ±amp(진행률에 따라 바뀔 수 있음), 끝은 0 */
-function shake(ms: number, every: number, amp: number | ((u: number) => number), field: "rot" | "x" = "rot"): Key[] {
-  const keys: Key[] = [field === "rot" ? { t: 0, rot: 0 } : { t: 0, x: 0 }];
-  let sign = 1;
-  for (let t = every; t < ms; t += every) {
-    const v = sign * (typeof amp === "number" ? amp : amp(t / ms));
-    keys.push(field === "rot" ? { t, rot: v } : { t, x: v });
-    sign = -sign;
-  }
-  keys.push(field === "rot" ? { t: ms, rot: 0 } : { t: ms, x: 0 });
-  return keys;
-}
+import type { Clip } from "@/pet/anim";
+import { wobble } from "@/pet/shake";
 
 /** ② 드라코 동작(설계 드라코 4-1). 각도는 도, 위치는 px(크기 1 기준). 반복 동작은 loop */
 export const clips: Record<string, Clip> = {
@@ -29,9 +17,9 @@ export const clips: Record<string, Clip> = {
     body: [{ t: 0, y: 0 }, { t: 210, y: -3 }, { t: 420, y: 0 }],
     "leg-l": [{ t: 0, rot: 10 }], "leg-r": [{ t: 0, rot: -10 }],
   } },
-  land: { ms: 360, tracks: {
-    body: [{ t: 0, sy: 1 }, { t: 120, sy: 0.9, ease: "out" }, { t: 360, sy: 1, ease: "back" }],
-    "wing-l": [{ t: 0, rot: -30 }, { t: 360, rot: 0 }], "wing-r": [{ t: 0, rot: 30 }, { t: 360, rot: 0 }],
+  land: { ms: 380, tracks: {
+    body: [{ t: 0, sx: 1, sy: 1 }, { t: 90, sx: 1.1, sy: 0.86 }, { t: 220, sx: 0.97, sy: 1.05 }, { t: 380, sx: 1, sy: 1 }],
+    "wing-l": [{ t: 0, rot: -30 }, { t: 380, rot: 0 }], "wing-r": [{ t: 0, rot: 30 }, { t: 380, rot: 0 }],
   } },
   blink: { ms: 220, tracks: { eyes: [{ t: 0, img: "eyes-closed" }, { t: 200, img: "eyes-open" }] } },
   "tail-wag": { ms: 900, tracks: {
@@ -55,7 +43,7 @@ export const clips: Record<string, Clip> = {
   } },
   "breath-fire-big": { ms: 2400, tracks: {
     body: [{ t: 0, sx: 1.18, sy: 1.12 }, { t: 200, sx: 0.94, sy: 0.96, ease: "out" }, { t: 2200, sx: 0.98, sy: 0.98 }, { t: 2400, sx: 1, sy: 1 }],
-    head: [{ t: 0, rot: -14 }, { t: 200, rot: 10, ease: "out" }, ...shake(2000, 100, 2).map((k) => ({ ...k, t: k.t + 200, rot: 10 + (k.rot ?? 0) })), { t: 2400, rot: 0 }],
+    head: [{ t: 0, rot: -14 }, { t: 200, rot: 10, ease: "out" }, ...wobble(2000, 100, 2, { decay: false }).map((k) => ({ ...k, t: k.t + 200, rot: 10 + (k.rot ?? 0) })), { t: 2400, rot: 0 }],
     mouth: [{ t: 0, img: "mouth-open" }, { t: 2300, img: "mouth-o" }],
     eyes: [{ t: 0, img: "eyes-angry" }],
   } },
@@ -121,16 +109,18 @@ export const clips: Record<string, Clip> = {
       { t: 620, sy: 0.92 }, { t: 800, y: -8, sy: 1.03, ease: "out" }, { t: 980, y: 0, ease: "in" }, { t: 1050, sy: 0.96 }, { t: 1400, y: 0, sy: 1 }],
     glow: [{ t: 0, opacity: 0 }, { t: 350, opacity: 0.6 }, { t: 1400, opacity: 0 }],
   } },
-  "egg-shiver": { ms: 1400, tracks: { egg: shake(1400, 70, 4) } },
+  "egg-shiver": { ms: 1400, tracks: { egg: wobble(1400, 70, 4) } },
   "egg-shake-hard": { ms: 1600, tracks: {
-    egg: [...shake(1600, 90, (u) => 6 + 8 * Math.sin(u * Math.PI))],
+    egg: wobble(1600, 90, (u) => 6 + 8 * Math.sin(u * Math.PI), { decay: false }),
     crack: [{ t: 0, x: 0 }],
   } },
   "egg-fume": { ms: 2000, tracks: {
-    egg: shake(2000, 110, 6),
+    egg: wobble(2000, 110, 6),
     glow: [{ t: 0, opacity: 0 }],
   } },
-  "egg-tap": { ms: 500, tracks: { egg: [{ t: 0, rot: 0 }, { t: 100, rot: -10 }, { t: 250, rot: 8 }, { t: 380, rot: -4 }, { t: 500, rot: 0 }] } },
+  "egg-tap": { ms: 560, tracks: { egg: [
+    { t: 0, rot: 0, sy: 1 }, { t: 70, rot: 0, sy: 0.92 }, { t: 170, rot: -9, sy: 1.04 }, { t: 300, rot: 6, sy: 1 }, { t: 430, rot: -2 }, { t: 560, rot: 0 },
+  ] } },
   "egg-roll-left": { ms: 900, tracks: { egg: [{ t: 0, x: 0, rot: 0 }, { t: 450, x: -36, rot: -360, ease: "out" }, { t: 900, x: 0, rot: 0 }] } },
   "egg-roll-right": { ms: 900, tracks: { egg: [{ t: 0, x: 0, rot: 0 }, { t: 450, x: 36, rot: 360, ease: "out" }, { t: 900, x: 0, rot: 0 }] } },
   "egg-drop": { ms: 900, tracks: { egg: [
@@ -139,7 +129,7 @@ export const clips: Record<string, Clip> = {
   ] } },
   "egg-rolling": { ms: 600, loop: true, tracks: { egg: [{ t: 0, rot: 0 }, { t: 600, rot: 360, ease: "linear" }] } },
   "egg-glow-shake": { ms: 2200, tracks: {
-    egg: shake(2200, 80, (u) => 2 + 12 * u),
+    egg: wobble(2200, 80, (u) => 2 + 12 * u, { decay: false }),
     glow: [{ t: 0, opacity: 0 }, { t: 1600, opacity: 0.9 }, { t: 2200, opacity: 1 }],
     crack: [{ t: 0, img: "egg-crack-1" }, { t: 700, img: "egg-crack-2" }, { t: 1400, img: "egg-crack-3" }],
   } },

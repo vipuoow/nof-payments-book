@@ -13,6 +13,21 @@ describe("ease", () => {
 });
 
 describe("sampleTrack", () => {
+  it("이어짐을 적지 않은 열쇠 사이는 곡선: 열쇠를 지날 때 멈추지 않는다", () => {
+    const keys = [{ t: 0, y: 0 }, { t: 100, y: 10 }, { t: 200, y: 20 }];
+    // 가운데 열쇠(100)에서 속도가 0이 아니다: 99와 101 사이 변화가 직선 속도(0.1/ms)에 가깝다
+    const v = ((sampleTrack(keys, 101).y ?? 0) - (sampleTrack(keys, 99).y ?? 0)) / 2;
+    expect(v).toBeGreaterThan(0.08);
+    expect(sampleTrack(keys, 100).y).toBeCloseTo(10);
+  });
+  it("곡선은 열쇠 값을 넘지 않는다(오르내림이 바뀌는 열쇠에서 멈춘다)", () => {
+    const keys = [{ t: 0, rot: 0 }, { t: 100, rot: 20 }, { t: 200, rot: 0 }];
+    for (let t = 0; t <= 200; t += 5) expect(sampleTrack(keys, t).rot!).toBeLessThanOrEqual(20.0001);
+  });
+  it("이어짐을 적은 구간은 그 이어짐을 따른다", () => {
+    const keys = [{ t: 0, x: 0 }, { t: 100, x: 10, ease: "step" as const }];
+    expect(sampleTrack(keys, 99).x).toBe(0);
+  });
   it("앞뒤 열쇠 사이를 다음 열쇠의 이어짐으로 채운다", () => {
     expect(sampleTrack([{ t: 0, rot: 0 }, { t: 100, rot: 10, ease: "linear" }], 50).rot).toBeCloseTo(5);
   });
