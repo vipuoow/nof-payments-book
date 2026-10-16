@@ -21,6 +21,7 @@ import { NotConnectedBanner } from "@/components/home/not-connected-banner";
 import { loadSetup } from "@/ledger/setup";
 import { homeStage } from "@/ledger/stage";
 import { loadMe } from "@/lib/session";
+import { MeetCard } from "@/components/pet/meet-card";
 import { PetLayer } from "@/components/pet/pet-layer";
 import { petArt } from "@/pet/art-server";
 import { loadPet } from "@/pet/data";
@@ -91,6 +92,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <AddButton month={monthParam(month)} />
       </header>
       {!setup.meConnected && <NotConnectedBanner />}
+      {petResult === null && <MeetCard />}
       <MonthSwitch>
       {pet && art !== "missing" && (
         <PetLayer key={`${pet.character}:${pet.stage}:${pet.nickname}`} pet={pet} mood={moodOf(sum.total, limit)} art={art} intro={sp.met === "1" ? "met" : null} />

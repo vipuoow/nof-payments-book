@@ -348,3 +348,13 @@ main[data-pet] .spend-total, main[data-pet] .spend-members { padding-right: 40px
 .add-choice.is-dim { opacity: .4; }
 .paste-box { width: 100%; resize: none; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); padding: 14px; font-size: 16px; line-height: 1.45; }
 .overlap-warn { display: flex; flex-direction: column; gap: 4px; align-items: center; margin-top: 10px; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--warning) 14%, var(--surface)); font-size: 14px; }
+
+/* 가계부 친구 만나기: 주 버튼 쪽(아래 가운데)에서 화면 위로 은은히 퍼지는 빛(공통 규칙) */
+.pet-meet-glow {
+  position: fixed; left: 50%; bottom: -20vh; width: 140vw; height: 80vh; transform: translateX(-50%); pointer-events: none;
+  background: radial-gradient(50% 60% at 50% 100%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%);
+  animation: pet-meet-glow 4.5s ease-in-out infinite alternate;
+}
+@keyframes pet-meet-glow { from { opacity: .55; transform: translateX(-50%) scaleY(.92); } to { opacity: 1; transform: translateX(-50%) scaleY(1.05); } }
+[data-theme="dark"] .pet-meet-glow { opacity: .5; animation: none; }
+@media (prefers-reduced-motion: reduce) { .pet-meet-glow { animation: none; } }
