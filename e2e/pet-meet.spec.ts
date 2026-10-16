@@ -1,13 +1,13 @@
 import { devices, expect, test } from "@playwright/test";
 import { meetPet } from "@/pet/data";
 import { adminClient } from "../tests/helpers/db";
-import { petSettled, petStage, readyGroupFixture, signIn } from "./support";
+import { readyGroupFixture, signIn } from "./support";
 
 const db = adminClient();
 const meetLink = /우리 가계부 친구를 만나 보세요/;
 const nicknameOf = async (groupId: string) => (await db.from("group_pets").select("nickname").eq("group_id", groupId).single()).data?.nickname;
 
-test("만나기: 소개 → 애칭(앞뒤 공백 지움) → 확인 → 알이 홈에 떨어진다. 같이 쓰는 사람은 '이미 만났어요'", async ({ page, context, browser }) => {
+test("만나기: 소개 → 애칭(앞뒤 공백 지움) → 확인 → 상태 보러가기에서 알을 본다. 같이 쓰는 사람은 '이미 만났어요'", async ({ page, context, browser }) => {
   const g = await readyGroupFixture("e2e-pet-meet");
   await signIn(context, g.owner.email);
   await page.goto("/");
@@ -27,10 +27,10 @@ test("만나기: 소개 → 애칭(앞뒤 공백 지움) → 확인 → 알이 �
   await expect(page.getByText("한 번 정하면 캐릭터와 이름을 바꿀 수 없어요. 이 이름으로 할까요?")).toBeVisible();
   await page.getByRole("button", { name: "이 이름으로 정하기" }).click();
 
-  await expect(petStage(page)).toHaveAttribute("data-pet-first", "egg-drop", { timeout: 15_000 });
-  await expect(page).toHaveURL("http://127.0.0.1:3100/");
-  await petSettled(page);
+  await expect(page).toHaveURL(/\/pet$/);
+  await expect(page.locator(".pet-stage-room")).toHaveAttribute("data-pet-stage", "egg", { timeout: 15_000 });
   await expect(page.getByRole("button", { name: "드라코 알" })).toBeVisible();
+  await page.goto("/");
   await expect(page.getByRole("link", { name: meetLink })).toHaveCount(0);
   expect(await nicknameOf(g.groupId)).toBe("드라코");
 

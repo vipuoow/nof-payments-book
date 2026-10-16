@@ -2,28 +2,32 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronLeft } from "@/components/icons";
 import { MeetCard } from "@/components/pet/meet-card";
+import { PetRoom } from "@/components/pet/pet-room";
 import { loadMe } from "@/lib/session";
 import { petArt } from "@/pet/art-server";
 import { loadPet } from "@/pet/data";
-import { PetPreview } from "@/pet/preview";
-import { daysMet, eggBubble, STAGE_LABEL } from "@/pet/rules";
+import { daysMet, eggBubble, needsHatch, STAGE_LABEL } from "@/pet/rules";
 
-/** 우리 캐릭터(보기 전용, 설계 드라코 2장): 움직이는 미리보기, 애칭, 단계, 부화도, 만난 날부터 며칠째. 꾸미기가 들어갈 자리 */
+/**
+ * 상태 보러가기(설계 고침 2-2): 부화 전에는 알과 부화 상태, 조건을 채운 뒤 처음 열면 부화 장면, 부화 뒤에는 드라코가 쉬는 공간.
+ * 보기 전용(애칭·캐릭터는 바꿀 수 없다). loadPet이 pet_for_home을 불러 이 화면을 처음 연 사람도 부화가 일어난다.
+ */
 export default async function PetPage() {
   const { supabase, me } = await loadMe();
   if (!me.groupId) redirect("/");
   const pet = await loadPet(supabase);
-  const art = pet ? await petArt(pet.character, [pet.stage]) : null;
+  // 부화 장면에는 알 그림과 아기 그림이 모두 필요하다
+  const art = pet ? await petArt(pet.character, needsHatch(pet) ? ["egg", pet.stage] : [pet.stage]) : null;
   const now = new Date();
   return (
     <main className="mx-auto w-full max-w-[480px] px-4 pb-16">
       <header className="grid grid-cols-[44px_1fr_44px] items-center py-3">
         <Link href="/" aria-label="홈" className="nav-icon"><ChevronLeft /></Link>
-        <h1 className="text-center font-semibold">우리 캐릭터</h1>
+        <h1 className="text-center font-semibold">상태 보러가기</h1>
       </header>
       {pet ? (
         <section className="card flex flex-col items-center gap-2 !py-6 text-center">
-          {art !== "missing" && <PetPreview characterId={pet.character} stage={pet.stage} growth={pet.growth} art={art} size={160} />}
+          {art !== "missing" && <PetRoom pet={pet} art={art} />}
           <b data-testid="pet-name" className="text-xl">{pet.nickname}</b>
           <p className="text-sm text-muted">{STAGE_LABEL[pet.stage]} · 만난 지 {daysMet(pet.metAt, now)}일째</p>
           {pet.stage === "egg" && (
