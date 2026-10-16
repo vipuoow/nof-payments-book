@@ -97,6 +97,24 @@ DB 구조를 바꾼 판(마이그레이션)을 되돌릴 때는 DB를 먼저 확
 - 영상은 휴대폰에서 빨리 열리도록 1~2MB(H.264, 세로 960px 안팎)로 줄여서 넣는다. 멈춘 그림은 영상 첫 장면을 JPEG로 저장한다('동작 줄이기'를 켠 휴대폰과 가계부 친구 그림에 쓴다).
 - 파일이 없으면 처음 화면은 단색 배경으로 정상 동작한다. 영상 파일은 공개 저장소(GitHub)에 올리지 않는다.
 
+### 가계부 친구 그림
+
+- NAS `<NAS 폴더>/media/characters/<폴더>/`에 `.webp` 부품 그림을 둔다. 앱은 영상과 같은 연결(`./media:/app/media:ro`)로 읽는다.
+  - `common/`: 모든 캐릭터가 함께 쓰는 알 그림 7장(`egg-base`, `egg-crack-1`~`3`, `egg-shell-top`, `egg-shell-bottom`, `egg-glow`). 알 단계는 캐릭터와 상관없이 여기서 읽는다.
+  - `<캐릭터>/`(예: `draco/`): 그 캐릭터의 아기 단계부터의 그림.
+- 만들기(개발 컴퓨터, 원본 PNG 폴더 → 정리된 `.webp`와 `rig-assets.json`(크기·원래 위치)):
+  - 알(원본 `reference/common/`, 그림을 고치면 이 명령을 그대로 다시 돌린다):
+    `pnpm pet:assets reference/common media/characters/common --shared --own=egg-glow,egg-shell-bits`
+    (`--shared`: 알 6장을 같은 사각형으로 잘라 크기·위치를 맞춘다. `--own`: 알보다 넓게 퍼지는 빛·조각은 따로 자른다. 흰 배경·초록 배경은 알아서 지운다)
+  - 캐릭터: `pnpm pet:assets <원본 폴더> media/characters/draco`
+  - 다시 돌린 뒤 `rig-assets.json`의 알 6장 `sourceRect`가 바뀌었으면(그림 비율이 바뀜) `src/pet/characters/draco/rig.ts`의 알 크기도 맞춘다. 회전점은 동작 미리보기 화면(`/dev/pet`)에서 보며 적는다.
+- 올리기(SFTP가 꺼져 있어 `ssh cat`, 파일마다). `common`과 캐릭터 폴더 모두 같은 방식이다:
+  `ssh <NAS> "mkdir -p <NAS 폴더>/media/characters/common"` 뒤
+  `for f in media/characters/common/*.webp; do ssh <NAS> "cat > <NAS 폴더>/media/characters/common/$(basename "$f")" < "$f"; done`
+- 순서: **그림을 NAS에 먼저 올리고, 그다음 앱을 배포한다.** 앱 코드(`src/pet/characters/common-art.ts`, `src/pet/characters/draco/art.ts`)에 적힌 파일이 NAS에 하나라도 없으면 캐릭터가 홈에 뜨지 않는다(홈은 정상). 그림만 바꿀 때(같은 이름 덮어쓰기)는 다시 배포할 필요가 없다.
+- 확인: `curl -sI https://<앱 주소>/media/characters/common/egg-base.webp`가 `200`이면 올라간 것이다.
+- 그림은 공개 저장소에 올리지 않는다(`.gitignore`의 `/media/`, 원본 `reference/`도 올리지 않는다).
+
 ## 7. 자주 쓰는 명령 (NAS, `<NAS 폴더>` 안)
 
 ```sh
