@@ -36,6 +36,8 @@ export const draco: Character = {
   },
   returnTo: { egg: { room: "egg-home" }, baby: { home: "go-home", room: "room-home" } },
   flyClip: { baby: "fly" },
+  // 대본 ms보다 30% 천천히(너무 빨라 보여서)
+  tempo: 1.3,
   // 쉬는 자리: 홈 아기는 부르기 버튼 안에 숨고, 알과 방에서는 방 쉬는 자리
   rest: (stage, _mood, room) => (stage === "egg" || room ? { to: "room-rest", scale: stage === "egg" ? 2.2 : 2 } : { to: "call", scale: 0.5, hidden: true }),
   restPose: (): Pose => ({}),

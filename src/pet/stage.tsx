@@ -67,6 +67,9 @@ export default function PetStage({ pet, mood, art, place, lab = false, limit = n
   const flipOwned = useRef(false);
   const pulled = useRef(false);
   const flipDone = useRef<(() => void) | null>(null);
+  /** 한도 카드의 지금 자리(--pet-pull)와, 켜진 효과마다 시작할 때의 자리 */
+  const cardPull = useRef(0);
+  const pullFrom = useRef(new Map<string, number>());
   const live = useRef<{ mood: Mood; still: boolean; hidden: boolean; script: string | null }>({ mood, still, hidden, script: null });
   const img = (key: string, w: number, h: number) => drawImg(character, art, key, w, h);
 
@@ -102,16 +105,22 @@ export default function PetStage({ pet, mood, art, place, lab = false, limit = n
     let barScorch = 0;
     let rowScorch = 0;
     let pull = 0;
+    const from = pullFrom.current;
+    const on = new Set<string>();
     for (const a of f?.fx ?? []) {
-      const s = character.fx[a.fx]?.bar?.(fxCtx(f!, a, img));
+      on.add(a.id);
+      if (!from.has(a.id)) from.set(a.id, cardPull.current);
+      const s = character.fx[a.fx]?.bar?.({ ...fxCtx(f!, a, img), pull0: from.get(a.id) });
       if (!s) continue;
-      if (a.at === "tx-focus") rowScorch = Math.max(rowScorch, s.scorch ?? 0);
+      if (a.at?.startsWith("tx-focus")) rowScorch = Math.max(rowScorch, s.scorch ?? 0);
       else {
         push = Math.max(push, s.push ?? 0);
         barScorch = Math.max(barScorch, s.scorch ?? 0);
       }
       if (Math.abs(s.pull ?? 0) > Math.abs(pull)) pull = s.pull!;
     }
+    for (const id of from.keys()) if (!on.has(id)) from.delete(id);
+    cardPull.current = pull;
     const bar = q("[data-pet-bar]") as HTMLElement | null;
     bar?.style.setProperty("--pet-push", push.toFixed(1));
     setScorch(bar, barScorch);
@@ -172,7 +181,10 @@ export default function PetStage({ pet, mood, art, place, lab = false, limit = n
     kick();
   }
 
-  /** 문지기에게 "넘겨도 돼"(드라코가 카드를 끌어내기 시작함, 또는 못 하게 됨) */
+  /**
+   * 문지기에게 "넘겨도 돼"(드라코가 카드를 끌어내기 시작함, 또는 못 하게 됨).
+   * 문지기가 0.9초 안전장치로 먼저 넘겼으면 아무도 기다리지 않는 약속이 남지만, 다음 flip이나 정리 때 여기서 풀린다
+   */
   function releaseFlip() {
     flipDone.current?.();
     flipDone.current = null;
@@ -349,6 +361,11 @@ export default function PetStage({ pet, mood, art, place, lab = false, limit = n
     if (room || lab || live.current.still || live.current.hidden) {
       // 드라코가 시작한 넘기기였어도 지금은 못 하므로 다음 바뀜을 막지 않게 지운다
       if (pending) flipOwned.current = false;
+      else {
+        // 넘기기가 끝났으면 기다리던 달 넘기기도 끝낸다(남아 있으면 만져도 둘러보기를 멈추지 못한다)
+        monthDir.current = 0;
+        pulled.current = false;
+      }
       kick();
       return;
     }
@@ -364,7 +381,8 @@ export default function PetStage({ pet, mood, art, place, lab = false, limit = n
     } else if (!pending && monthDir.current) {
       const d = monthDir.current;
       monthDir.current = 0;
-      const p = pulled.current;
+      // 카드가 너무 오래 기다려 이미 제자리로 돌아왔으면 다시 들여오지 않는다
+      const p = pulled.current && Math.abs(cardPull.current) > 0.01;
       pulled.current = false;
       const next = plan({ kind: "month-end", dir: d, pulled: p });
       const id = live.current.script;
@@ -413,6 +431,8 @@ export default function PetStage({ pet, mood, art, place, lab = false, limit = n
     "data-pet-out": view?.out ? "yes" : "no",
     "data-pet-motion": still ? "still" : "on",
     "data-pet-stage": view?.stage ?? startStage,
+    // 캐릭터 가로 자리(화면 px, 확인용)
+    "data-pet-x": f ? Math.round(f.pos.x) : undefined,
   };
   if (room) {
     return (

@@ -21,6 +21,7 @@ const c: Character = {
     grow: { id: "grow", steps: [{ do: "grow", to: "baby" }, { do: "signal", name: "hatched" }] },
     burn: { id: "burn", steps: [{ do: "fx", fx: "flame", ms: 200, at: "limit-end", wait: false }, { do: "wait", ms: 10 }] },
     lost: { id: "lost", steps: [{ do: "fly", to: "limit-card", ms: 100, clip: null }] },
+    roam: { id: "roam", steps: [{ do: "fly", to: "card-right", ms: 1000, clip: null, arc: 0, wobble: 0, roam: { x: 100, y: 50, every: 500 } }] },
   },
   fx: { flame: { draw: () => null } },
   reactions: {}, shortReactions: {}, idles: {},
@@ -39,6 +40,47 @@ function setup(stage: PetStage = "egg") {
 }
 
 describe("PetEngine", () => {
+  it("roam: 날아가는 동안 곧은 길에서 벗어나 누비고, 도착하면 목표 자리, 끊기면 그 자리에서 이어 간다", () => {
+    const { e, spots } = setup("baby");
+    e.frame(0);
+    e.play(["roam"], 0);
+    const from = e.frame(0).pos;
+    const to = spots["card-right"]!;
+    // 곧은 길(from→to)에서 벗어난 정도
+    let off = 0;
+    const faces = new Set<number>();
+    for (let t = 16; t < 1000; t += 16) {
+      const f = e.frame(t);
+      faces.add(f.facing);
+      const u = (f.pos.x - from.x) / (to.x - from.x);
+      off = Math.max(off, Math.abs(f.pos.y - (from.y + (to.y - from.y) * Math.min(1, Math.max(0, u)))));
+    }
+    expect(off).toBeGreaterThan(20);
+    // 좌우로 오가며 보는 쪽도 바뀐다
+    expect(faces.size).toBe(2);
+    const done = e.frame(1016);
+    expect(done.pos.x).toBeCloseTo(to.x, 0);
+    expect(done.pos.y).toBeCloseTo(to.y, 0);
+
+    e.play(["roam"], 2000);
+    e.frame(2000);
+    const mid = e.frame(2300).pos;
+    e.play(["up"], 2300);
+    const after = e.frame(2316).pos;
+    expect(Math.hypot(after.x - mid.x, after.y - mid.y)).toBeLessThan(1);
+  });
+
+  it("tempo: 빠르기만큼 대본·말풍선이 느려진다(1.3이면 100ms 날기가 130ms)", () => {
+    const spots: Partial<Record<AnchorId, Pt>> = { call: { x: 100, y: 40 }, "card-right": { x: 500, y: 100 }, "limit-end": { x: 300, y: 200 } };
+    const e = new PetEngine({ ...c, tempo: 1.3 }, "baby", { name: "d" }, (id) => spots[id] ?? null, "ok", 0);
+    e.play(["go"], 1000);
+    expect(e.frame(1100).scriptId).toBe("go");
+    expect(e.frame(1129).scriptId).toBe("go");
+    expect(e.frame(1131).scriptId).not.toBe("go");
+    e.say("안녕", 2000, 100);
+    expect(e.frame(2129).bubble).toBe("안녕");
+    expect(e.frame(2131).bubble).toBeNull();
+  });
   it("뒤집혀도(facing -1) 세로 쏠림의 부품 회전은 그대로, 가로 쏠림은 거울처럼 뒤집힌다", () => {
     const wing = { body: { k: 200, damp: 13, gain: 0.02, gainY: 0.04, max: 18 } };
     const withWing: Character = {

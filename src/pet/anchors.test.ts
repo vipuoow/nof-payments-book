@@ -15,6 +15,7 @@ describe("spotOf", () => {
     expect(spotOf("tx-focus", m)).toEqual({ x: 374 - 40, y: 506 });
     expect(spotOf("list-end", m)).toEqual({ x: 374 - 40, y: 1406 });
   });
+  it("초점 줄의 왼쪽 끝(높이 가운데)", () => expect(spotOf("tx-focus-start", m)).toEqual({ x: 36, y: 530 }));
   it("카드 왼쪽·오른쪽 가장자리(높이 55%)", () => {
     expect(spotOf("card-left", m)).toEqual({ x: 24, y: 120 + 160 * 0.55 });
     expect(spotOf("card-right", m)).toEqual({ x: 366, y: 120 + 160 * 0.55 });

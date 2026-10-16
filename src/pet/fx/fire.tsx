@@ -8,8 +8,21 @@ import type { FxCtx, FxDef } from "@/pet/character";
 const DROP = "M0 -10 C6 -4 7 3 0 8 C-7 3 -6 -4 0 -10Z";
 /** 카드를 끝까지 끌어내는 시간(ms). 그 뒤에는 효과가 끝날 때까지 밖에 머문다 */
 const CARD_OUT_MS = 300;
-/** 끌어 나가기(dir -1 왼쪽, 1 오른쪽): 0에서 점점 빠르게 카드 너비만큼 나가 머문다 */
-const cardOut = (dir: -1 | 1): FxDef => ({ draw: () => null, bar: (c) => ({ pull: dir * ease("in", c.t / CARD_OUT_MS) }) });
+/** 끌어낸 카드가 효과가 끝나기 전에 제자리로 돌아오는 시간(ms). 새 달이 너무 늦을 때만 보인다 */
+const CARD_BACK_MS = 350;
+/**
+ * 끌어 나가기(dir -1 왼쪽, 1 오른쪽): 지금 자리(pull0, 보통 0)에서 점점 빠르게 카드 너비만큼 나가 머문다.
+ * 효과가 끝나 가면 나간 쪽에서 감속하며 제자리로 돌아온다(툭 튀지 않게)
+ */
+const cardOut = (dir: -1 | 1): FxDef => ({
+  draw: () => null,
+  bar: (c) => {
+    const from = c.pull0 ?? 0;
+    const out = from + (dir - from) * ease("in", c.t / CARD_OUT_MS);
+    const back = (c.ms - c.t) / CARD_BACK_MS;
+    return { pull: back < 1 ? out * ease("out", back) : out };
+  },
+});
 /** 들어오기(움직이는 쪽 dir): 반대쪽 바깥에서 감속하며 제자리(0)로 */
 const cardIn = (dir: -1 | 1): FxDef => ({ draw: () => null, bar: (c) => ({ pull: dir * ease("out", c.u) - dir }) });
 
@@ -45,6 +58,60 @@ function stream(c: FxCtx, power: number) {
   );
 }
 
+/**
+ * 줄 전체를 쓰는 불 브레스. 캐릭터는 줄 오른쪽 위에 떠 있고 target은 줄 왼쪽 끝.
+ * 입에서 넓게 퍼지는 불기둥(빛 + 겹친 불꽃)의 끝이 캐릭터 바로 아래에서 줄 왼쪽 끝까지 갔다가 되돌아오고,
+ * 지나간 자리에는 줄을 따라 불길이 일렁이며 남는다
+ */
+function sweep(c: FxCtx) {
+  const from = c.mouth;
+  const end = c.target ?? { x: from.x - 280, y: from.y + 40 };
+  const start = { x: from.x, y: end.y };
+  const k = env(c.u, 0.08, 0.18);
+  const s = 0.5 - 0.5 * Math.cos(2 * Math.PI * Math.min(1, c.u));
+  const tip = { x: start.x + (end.x - start.x) * s, y: start.y + (end.y - start.y) * s };
+  // 왼쪽 끝까지 간 뒤에는 줄 전체가 탄다
+  const reached = c.u < 0.5 ? s : 1;
+  const dx = tip.x - from.x;
+  const dy = tip.y - from.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len;
+  const ny = dx / len;
+  const ang = (Math.atan2(dy, dx) * 180) / Math.PI;
+  // 불기둥 끝의 반폭(입 쪽은 좁고 끝으로 갈수록 넓다)
+  const w = 30 * c.scale * k;
+  const cone = (f: number) =>
+    `M${from.x} ${from.y} L${tip.x + nx * w * f} ${tip.y + ny * w * f} Q${tip.x + (dx / len) * w * f} ${tip.y + (dy / len) * w * f} ${tip.x - nx * w * f} ${tip.y - ny * w * f}Z`;
+  const left = Math.min(start.x, start.x + (end.x - start.x) * reached);
+  const right = start.x;
+  const n = 24;
+  const m = 14;
+  return (
+    <g>
+      {/* 줄을 따라 남는 열기와 불길 */}
+      <rect x={left - 10} y={end.y - 22} width={Math.max(0, right - left + 20)} height={44} rx={22} fill="#ff7a2e" opacity={0.22 * k} />
+      {Array.from({ length: m }, (_, i) => {
+        const q = (i + 0.5) / m;
+        if (q > reached) return null;
+        const x = start.x + (end.x - start.x) * q + Math.sin(i * 7.3) * 6;
+        const flick = 0.7 + 0.3 * Math.sin(c.t / 85 + i * 2.1);
+        return <Flame key={`t${i}`} x={x} y={end.y + 6 - 6 * flick} s={2 * flick * k * c.scale} o={0.9} />;
+      })}
+      {/* 불기둥: 바깥 빛과 안쪽 밝은 빛 */}
+      <path d={cone(1)} fill="#ff5a2e" opacity={0.45 * k} />
+      <path d={cone(0.55)} fill="#ffc24a" opacity={0.6 * k} />
+      {Array.from({ length: n }, (_, i) => {
+        const p = (c.t / 360 + i / n) % 1;
+        // 불길은 끝으로 갈수록 넓게 퍼진다
+        const spread = Math.sin(c.t / 55 + i * 1.9) * w * 0.8 * p;
+        const x = from.x + dx * p + nx * spread;
+        const y = from.y + dy * p + ny * spread;
+        return <Flame key={i} x={x} y={y} s={(0.7 + p * 2.2) * k * c.scale} rot={ang - 90} o={1 - p * 0.35} />;
+      })}
+    </g>
+  );
+}
+
 function Star({ x, y, s, o }: { x: number; y: number; s: number; o: number }) {
   return <path d="M0 -6 L1.5 -1.5 L6 0 L1.5 1.5 L0 6 L-1.5 1.5 L-6 0 L-1.5 -1.5Z" fill="#ffe58a" transform={`translate(${x} ${y}) scale(${s})`} opacity={o} />;
 }
@@ -59,6 +126,11 @@ export const fireFx: Record<string, FxDef> = {
   flame: {
     draw: (c) => stream(c, 1),
     bar: (c) => ({ push: 7 * env(c.u), scorch: Math.min(0.6, c.u * 1.5) }),
+  },
+  // 결제 줄 전체에 쓰는 브레스(at: tx-focus-start). 줄은 크게 그을린다
+  "flame-sweep": {
+    draw: sweep,
+    bar: (c) => ({ scorch: Math.min(0.9, c.u * 2) }),
   },
   "flame-big": {
     draw: (c) => stream(c, 1.5),

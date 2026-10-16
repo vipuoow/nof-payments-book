@@ -9,12 +9,12 @@ const ids = (q: Array<string | Script>) => q.map((x) => (typeof x === "string" ?
 describe("queueFor — 홈", () => {
   it("부르기: 나옴 → 막대 위 → 반응 → 둘러보기(큰 결제마다 멈춤) → 끝 → 버튼으로", () => {
     expect(ids(queueFor({ kind: "call" }, { ...base, big: 2, scrollable: true }))).toEqual([
-      "pop-out", "hover-bar", "baby-ok-ring", "browse-in", "browse-big-0", "browse-big-1", "browse-end", "go-home",
+      "pop-out", "hover-bar", "baby-ok-ring", "browse-in", "browse-down", "browse-big-1", "browse-big-0", "browse-end", "go-home",
     ]);
   });
   it("한도가 없으면 반응 없이 둘러보기", () => {
     expect(ids(queueFor({ kind: "call" }, { ...base, mood: "none", big: 0, scrollable: false }))).toEqual([
-      "pop-out", "hover-bar", "browse-in", "browse-end", "go-home",
+      "pop-out", "hover-bar", "browse-in", "browse-down", "browse-end", "go-home",
     ]);
   });
   it("결제가 하나도 없으면(scrollable false, big 0, empty) 둘러보기를 건너뛴다", () => {

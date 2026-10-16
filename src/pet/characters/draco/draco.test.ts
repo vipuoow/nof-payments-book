@@ -97,6 +97,10 @@ describe("달 넘기기 대본", () => {
       // 신호까지(날기 + 끌기 시작) 0.5초 안
       const ms = s.slice(0, flip).reduce((sum, x) => sum + ("ms" in x && x.do !== "fx" ? x.ms ?? 0 : 0), 0);
       expect(ms).toBeLessThanOrEqual(500);
+      // 앞 카드의 들어오기는 날아가는 동안 두고, 끌기 바로 앞에서 끈다(연달아 눌러도 카드가 제자리로 튀지 않게)
+      const stop = s.findIndex((x) => x.do === "fx-stop");
+      expect(stop).toBeGreaterThan(s.indexOf(fly!));
+      expect(stop).toBe(fx - 1);
     },
   );
   it.each([["month-in-left", "card-in-left"], ["month-in-right", "card-in-right"]] as const)("%s: 끌어낸 효과를 끄고 새 카드를 들여온다", (id, fx) => {
@@ -107,17 +111,27 @@ describe("달 넘기기 대본", () => {
 });
 
 describe("browseScripts", () => {
-  it("큰 결제마다 초점→스크롤→내려가 화내고 불→다시 위로, 끝은 맨 아래→맨 위", () => {
+  it("먼저 맨 아래까지 내려간 뒤, 올라오면서 아래쪽 큰 결제부터 멈춰 불을 뿜고 화내고, 끝에 맨 위로", () => {
     const s = browseScripts(2, true);
-    expect(s.map((x) => x.id)).toEqual(["browse-big-0", "browse-big-1", "browse-end"]);
+    expect(s.map((x) => x.id)).toEqual(["browse-down", "browse-big-1", "browse-big-0", "browse-end"]);
+    const scrolls = (x: { steps: Step[] }) => x.steps.filter((y) => y.do === "scroll").map((y) => (y as { to: string }).to);
+    expect(scrolls(s[0])).toEqual(["bottom"]);
     expect(s[1].steps[0]).toEqual({ do: "focus", index: 1 });
-    expect(s[1].steps.some((x) => x.do === "fx" && x.at === "tx-focus")).toBe(true);
-    expect(s[2].steps.filter((x) => x.do === "scroll").map((x) => (x as { to: string }).to)).toEqual(["bottom", "top"]);
+    expect(s[2].steps[0]).toEqual({ do: "focus", index: 0 });
+    for (const stop of s.slice(1, 3)) {
+      const flame = stop.steps.findIndex((x) => x.do === "fx" && x.fx === "flame-sweep" && x.at === "tx-focus-start");
+      const anger = stop.steps.findIndex((x) => x.do === "fx" && x.fx === "anger");
+      expect(flame).toBeGreaterThan(-1);
+      expect(anger).toBeGreaterThan(flame);
+      expect(stop.steps.some((x) => x.do === "play" && x.clip === "stomp")).toBe(true);
+    }
+    expect(scrolls(s[3])).toEqual(["top"]);
   });
   it("스크롤할 게 없으면 화면은 그대로 두고 마지막 줄까지 날아갔다 온다", () => {
-    const end = browseScripts(0, false)[0];
-    expect(end.id).toBe("browse-end");
-    expect(end.steps.some((x) => x.do === "scroll")).toBe(false);
-    expect(end.steps.some((x) => x.do === "fly" && x.to === "list-end")).toBe(true);
+    const [down, end] = browseScripts(0, false);
+    expect([down.id, end.id]).toEqual(["browse-down", "browse-end"]);
+    expect([...down.steps, ...end.steps].some((x) => x.do === "scroll")).toBe(false);
+    expect(down.steps.some((x) => x.do === "fly" && x.to === "list-end")).toBe(true);
+    expect(end.steps.some((x) => x.do === "fly" && x.to === "browse")).toBe(true);
   });
 });

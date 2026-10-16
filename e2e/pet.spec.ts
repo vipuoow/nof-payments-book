@@ -53,7 +53,7 @@ test("부화 조건을 채웠는데 아직 장면을 안 봤으면 메뉴와 '�
   await expect(room.locator(".notice-dot")).toHaveCount(1);
 });
 
-test("부르기: 나와서 반응하고, 화면을 맨 아래까지 둘러보며 큰 결제에서 멈춰 불을 뿜고, 맨 위로 돌아와 버튼에 들어간다", async ({ page, context }) => {
+test("부르기: 나와서 반응하고, 먼저 맨 아래까지 내려간 뒤 올라오며 큰 결제에서 멈춰 불을 뿜고 화내고, 맨 위로 돌아와 버튼에 들어간다", async ({ page, context }) => {
   test.setTimeout(90_000);
   // 큰 결제(10만 원 이상) 2건을 목록 가운데쯤에 둔다
   const amounts = Array.from({ length: 24 }, (_, i) => (i === 6 ? 300_000 : i === 15 ? 150_000 : 3_000));
@@ -66,13 +66,23 @@ test("부르기: 나와서 반응하고, 화면을 맨 아래까지 둘러보며
 
   await call(page).click();
   await expect(stage(page)).toHaveAttribute("data-pet-out", "yes");
-  await expect(stage(page)).toHaveAttribute("data-pet-script", "browse-big-0", { timeout: 15_000 });
-  await expect(page.locator("[data-pet-tx][data-pet-scorching]")).toHaveCount(1, { timeout: 10_000 });
-  await expect(page.locator("[data-pet-tx][data-pet-scorching]")).toContainText("300,000");
+  await expect(stage(page)).toHaveAttribute("data-pet-script", "browse-down", { timeout: 15_000 });
+  // 먼저 결제 목록 위를 누비며 천천히 맨 아래까지 내려간다(좌우로 오가며)
+  const xs = new Set<number>();
+  await expect.poll(async () => {
+    const x = await stage(page).evaluate((el) => Number((el as HTMLElement).dataset.petX ?? NaN));
+    if (!Number.isNaN(x)) xs.add(Math.round(x / 40));
+    return page.evaluate(() => Math.round(document.documentElement.scrollHeight - window.innerHeight - window.scrollY));
+  }, { timeout: 25_000, intervals: [200] }).toBeLessThan(4);
+  // 한가운데 일직선이 아니라 좌우로 넓게 오갔다(40px 칸 3개 이상)
+  expect(xs.size).toBeGreaterThanOrEqual(3);
+  // 올라오면서 아래쪽 큰 결제부터
   await expect(stage(page)).toHaveAttribute("data-pet-script", "browse-big-1", { timeout: 15_000 });
-  await expect(stage(page)).toHaveAttribute("data-pet-script", "browse-end", { timeout: 15_000 });
-  // 맨 아래까지 내려간다
-  await expect.poll(() => page.evaluate(() => Math.round(document.documentElement.scrollHeight - window.innerHeight - window.scrollY)), { timeout: 10_000 }).toBeLessThan(4);
+  await expect(page.locator("[data-pet-tx][data-pet-scorching]")).toHaveCount(1, { timeout: 10_000 });
+  await expect(page.locator("[data-pet-tx][data-pet-scorching]")).toContainText("150,000");
+  await expect(stage(page)).toHaveAttribute("data-pet-script", "browse-big-0", { timeout: 15_000 });
+  await expect(page.locator("[data-pet-tx][data-pet-scorching]")).toContainText("300,000", { timeout: 10_000 });
+  // 끝으로 맨 위로 올라가(짧은 단계라 이름은 확인하지 않는다) 버튼에 들어간다
   await homeIn(page);
   expect(await page.evaluate(() => window.scrollY)).toBeLessThan(4);
   await expect(page.locator("[data-pet-scorching]")).toHaveCount(0);
@@ -85,7 +95,7 @@ test("둘러보는 중 화면을 직접 만지면 자동 스크롤이 멈추고 
   await page.goto("/");
   await homeIn(page);
   await call(page).click();
-  await expect(stage(page)).toHaveAttribute("data-pet-script", "browse-end", { timeout: 15_000 });
+  await expect(stage(page)).toHaveAttribute("data-pet-script", "browse-down", { timeout: 15_000 });
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
   await page.evaluate(() => window.dispatchEvent(new Event("touchstart")));
   const y = await page.evaluate(() => window.scrollY);

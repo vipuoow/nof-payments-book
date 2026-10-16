@@ -2,6 +2,8 @@ import type { Script, Step } from "@/pet/script";
 
 /** 한도 카드 위 정지 비행 자리(막대 끝 왼쪽 위) */
 const HOVER = { to: "limit-end", dx: -40, dy: -58 } as const;
+/** 결제 목록 둘러보기: 둘러보기 자리 둘레 좌우 120px·위아래 70px 안을 2.2초에 한 바퀴 누빈다 */
+const ROAM = { x: 120, y: 70, every: 2200 };
 
 const s = (id: string, steps: Step[], extra: Omit<Script, "id" | "steps"> = {}): Script => ({ id, steps, ...extra });
 
@@ -40,15 +42,15 @@ export const scripts: Record<string, Script> = Object.fromEntries([
   // 끌기 시작하고 조금 뒤 "flip"(넘겨도 돼)을 보내면 그때 달 바꾸기가 시작된다. 다음 달이면 오른쪽 가장자리를 잡고 왼쪽으로, 지난달이면 반대
   ...([["month-grab-right", "card-right", 4, -1, "card-out-left"], ["month-grab-left", "card-left", -4, 1, "card-out-right"]] as const).map(([id, edge, dx, face, out]) =>
     s(id, [
-      // 앞 넘기기의 들어오기 효과가 남아 있으면 끈다
-      { do: "fx-stop", fx: "card-" },
       { do: "layer", clip: null }, { do: "fly", to: edge, dx, ms: 250, scale: 0.9 }, { do: "face", dir: face },
-      // 끌어낸 카드는 새 달이 올 때까지 밖에 머문다(month-in이 끈다. 너무 오래면 저절로 돌아온다)
+      // 앞 넘기기의 들어오기가 남아 있으면 날아가는 동안은 두고, 잡는 순간 끈다(끌기는 카드가 있던 자리에서 이어진다)
+      { do: "fx-stop", fx: "card-" },
+      // 끌어낸 카드는 새 달이 올 때까지 밖에 머문다(month-in이 끈다. 너무 오래면 끝나 갈 때 부드럽게 돌아온다)
       { do: "fx", fx: out, ms: 8000, wait: false }, { do: "play", clip: "grab", ms: 150 },
       { do: "signal", name: "flip" },
       { do: "play", clip: "grab", ms: 150 },
     ])),
-  // 새 달 데이터를 기다리는 동안 카드 옆에서 붙잡고 있다(오래 걸리면 버튼으로)
+  // 새 달 데이터를 기다리는 동안 카드 옆에서 붙잡고 있다(오래 걸리면 끝난 뒤 엔진의 returnTo가 버튼으로 데려간다)
   s("month-hold", [{ do: "play", clip: "grab", ms: 4000 }]),
   // 새 달이 옴: 손을 놓고 막대 위로 날아오르는 동안 새 카드가 반대쪽에서 감속하며 들어온다. 이어서 짧은 반응
   ...([["month-in-left", "card-in-left"], ["month-in-right", "card-in-right"]] as const).map(([id, fx]) =>
@@ -132,28 +134,45 @@ export const scripts: Record<string, Script> = Object.fromEntries([
 
 /**
  * 결제 둘러보기 대본 줄(설계 고침 3장). big: 멈출 큰 결제 수(화면 순서로 0..big-1이 초점), scrollable: 화면을 스크롤할 수 있나.
- * 큰 결제마다: 초점 → 그 줄로 스크롤 → 줄 위로 내려와 화냄 → 그 줄에 불 → 다시 둘러보기 자리로.
- * 끝: 스크롤할 수 있으면 맨 아래 → 숨 고름 → 빠르게 맨 위, 아니면 마지막 줄까지 날아갔다 온다.
+ * 먼저 맨 아래까지 내려간다(스크롤할 수 없으면 마지막 줄까지 날아감). 올라오면서 아래쪽 큰 결제부터 차례로:
+ * 초점 → 그 줄로 스크롤 → 줄 오른쪽 위로 내려옴 → 줄 전체를 쓸듯 불 → 💢 발 구르며 화냄 → 다시 둘러보기 자리로. 끝으로 맨 위로.
  */
 export function browseScripts(big: number, scrollable: boolean): Script[] {
-  const stops = Array.from({ length: big }, (_, i): Script => ({
-    id: `browse-big-${i}`,
-    steps: [
-      { do: "focus", index: i },
-      { do: "scroll", to: "focus" },
-      { do: "layer", clip: null },
-      { do: "fly", to: "tx-focus", dy: -6, ms: 420, scale: 0.9 },
-      { do: "play", clip: "huff" },
-      { do: "fx", fx: "flame", ms: 900, at: "tx-focus", wait: false },
-      { do: "play", clip: "breath-fire", ms: 900 },
-      { do: "fly", to: "browse", ms: 420 },
-      { do: "layer", clip: "peer" },
-    ],
-  }));
-  const end: Script = scrollable
-    ? { id: "browse-end", steps: [{ do: "focus", index: -1 }, { do: "scroll", to: "bottom" }, { do: "wait", ms: 500 }, { do: "scroll", to: "top", speed: 2500, maxMs: 1200 }] }
-    : { id: "browse-end", steps: [
-      { do: "focus", index: -1 }, { do: "layer", clip: null }, { do: "fly", to: "list-end", dy: -6, ms: 700 }, { do: "wait", ms: 400 }, { do: "fly", to: "browse", ms: 500 },
+  // 내려가는 동안 결제 줄을 하나하나 들여다보듯 목록 위를 좌우로 누비며 오르내린다(천천히)
+  const down: Script = scrollable
+    ? { id: "browse-down", steps: [
+      { do: "focus", index: -1 },
+      { do: "scroll", to: "bottom", speed: 260, maxMs: 12000, roam: ROAM },
+      { do: "wait", ms: 500 },
+    ] }
+    : { id: "browse-down", steps: [
+      { do: "focus", index: -1 }, { do: "layer", clip: null },
+      { do: "fly", to: "list-end", dy: -6, ms: 2800, arc: 0, wobble: 0, roam: ROAM },
+      { do: "layer", clip: "peer" }, { do: "wait", ms: 400 },
     ] };
-  return [...stops, end];
+  const stops = Array.from({ length: big }, (_, k): Script => {
+    const i = big - 1 - k;
+    return {
+      id: `browse-big-${i}`,
+      steps: [
+        { do: "focus", index: i },
+        { do: "scroll", to: "focus" },
+        { do: "layer", clip: null },
+        // 줄 오른쪽 위에 떠서 줄을 내려다보고, 줄 전체를 쓸듯 불을 뿜는다
+        { do: "fly", to: "tx-focus", dy: -40, ms: 420, scale: 0.9 },
+        { do: "face", dir: -1 },
+        { do: "play", clip: "huff" },
+        { do: "fx", fx: "flame-sweep", ms: 1600, at: "tx-focus-start", wait: false },
+        { do: "play", clip: "breath-fire", ms: 1600 },
+        { do: "fx", fx: "anger", ms: 1200, wait: false },
+        { do: "play", clip: "stomp" },
+        { do: "fly", to: "browse", ms: 420 },
+        { do: "layer", clip: "peer" },
+      ],
+    };
+  });
+  const end: Script = scrollable
+    ? { id: "browse-end", steps: [{ do: "focus", index: -1 }, { do: "scroll", to: "top", speed: 2500, maxMs: 1200 }] }
+    : { id: "browse-end", steps: [{ do: "focus", index: -1 }, { do: "layer", clip: null }, { do: "fly", to: "browse", ms: 500 }] };
+  return [down, ...stops, end];
 }

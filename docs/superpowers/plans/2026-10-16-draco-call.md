@@ -10,6 +10,8 @@
 
 **설계:** `docs/superpowers/specs/2026-10-16-draco-call-design.md` (바탕: `docs/superpowers/specs/2026-10-15-draco-character-design.md`)
 
+> **바뀐 점(달 넘기기, 2026-10-16):** 아래 Task 5·6의 카드 끌기(`card-pull-left/right`, 70px로 흔들었다 돌아오기, `--pet-pull` px 단위)는 쓰지 않는다. 지금은 드라코가 먼저 카드를 잡아 화면 밖으로 끌어낸 뒤(`card-out-left/right`) 달이 바뀌고, 새 카드는 반대쪽에서 들어온다(`card-in-left/right`). `--pet-pull`은 카드 너비 비율(−1~1)이다. 대본은 `month-grab-*`·`month-hold`·`month-in-*`, 기다리는 문지기는 `src/components/ledger/month-gate.ts`. 아래 코드 조각은 처음 계획 기록으로 남겨 둔다.
+
 ## 전체 제약
 
 - 화면 문구·주석·커밋 메시지는 한국어. 코드·파일 이름은 영어.
@@ -52,7 +54,7 @@
 | `src/pet/character.ts` | `rest`에 방 여부·숨김, `returnTo` 집/방, `follow`, 효과 신호에 `pull` |
 | `src/pet/plan.ts` | 일 → 대본 줄: `call`, `month-start/end`, 방 `open`·`tap`·`idle` |
 | `src/pet/characters/draco/*` | 새 동작·대본(`pop-out`, `hover-bar`, `browse-in`, `browseScripts`, `month-grab-*`, `go-home`, 방 대본), 알 홈 대본 삭제, 스프링 설정 |
-| `src/pet/fx/fire.tsx` | 카드 끌기 효과 `card-pull-left/right` |
+| `src/pet/fx/fire.tsx` | 카드 끌기 효과 `card-out-left/right`·`card-in-left/right`(처음 계획은 `card-pull-*`) |
 | `src/pet/stage.tsx` | 그림판: `place` = `home`(화면 고정·부르기·둘러보기·달 넘기기) / `room`(칸 안·부화·쉬기). 미리보기는 `room` + `lab` |
 | `src/components/pet/pet-layer.tsx` | 홈 맨 위 가운데 부르기 버튼 + 그림판 늦게 불러오기 |
 | `src/components/pet/pet-room.tsx` (새) | 상태 보러가기 화면의 그림판 칸(늦게 불러오기) |
@@ -828,7 +830,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
 **Files:**
 - Modify: `src/pet/characters/draco/clips.ts`, `scripts.ts`, `index.ts`
-- Modify: `src/pet/fx/fire.tsx` (`card-pull-left`, `card-pull-right`)
+- Modify: `src/pet/fx/fire.tsx` (`card-pull-left`, `card-pull-right` → 지금은 `card-out-*`·`card-in-*`, 맨 위 '바뀐 점' 참고)
 - Modify: `src/pet/plan.ts`
 - Test: `src/pet/plan.test.ts`, `src/pet/characters/draco/draco.test.ts`
 

@@ -20,6 +20,8 @@ export type FxCtx = {
   target: Pt | null;
   facing: 1 | -1;
   scale: number;
+  /** 효과가 시작될 때 한도 카드가 있던 자리(--pet-pull). 끌기가 지금 자리에서 이어지게 할 때 쓴다 */
+  pull0?: number;
   /** 캐릭터 그림 한 장 그리기(실제 그림 또는 임시 그림) */
   img: (key: string, w: number, h: number) => ReactNode;
 };
@@ -30,7 +32,7 @@ export type FxCtx = {
  */
 export type FxDef = {
   draw: (c: FxCtx) => ReactNode;
-  /** pull: 한도 카드를 끄는 px(+오른쪽) */
+  /** pull: 한도 카드를 끄는 정도(카드 너비 비율, +오른쪽) */
   bar?: (c: FxCtx) => { push?: number; scorch?: number; pull?: number };
 };
 
@@ -60,6 +62,8 @@ export type Character = {
   restPose: (stage: PetStage) => Pose;
   /** 따라오는 움직임(꼬리·날개·머리 스프링). 없으면 쓰지 않는다 */
   follow?: FollowSpec;
+  /** 빠르기: 1보다 크면 그만큼 모든 움직임(동작·날기·효과·말풍선·스크롤)이 느려진다. 없으면 1 */
+  tempo?: number;
   /** 그림 파일이 없을 때 쓰는 임시 그림(코드로 그린 도형) */
   placeholder: (img: string, w: number, h: number) => ReactNode;
 };

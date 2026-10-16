@@ -3,7 +3,7 @@ import type { AnchorId } from "./anchors";
 import type { Character } from "./character";
 import type { PetStage } from "./data";
 import { Follow } from "./follow";
-import { facingFor, flightMs, flightPoint, type Pt } from "./path";
+import { facingFor, flightMs, flightPoint, roamOffset, type Pt, type Roam } from "./path";
 import { apply, placeParts, type Mat, type Placed, type Rig } from "./rig";
 import type { Mood } from "./rules";
 import { fill, ScriptRun, stepMs, type Script, type Step, type Target } from "./script";
@@ -63,6 +63,9 @@ export class PetEngine {
   private stepClip: { clip: string; start: number } | null = null;
   private layerClip: string | null = null;
   private fly: Fly | null = null;
+  /** 돌아다니기 중인 단계(fly·scroll의 roam)와 이번 장면의 자리 차이 */
+  private roam: { r: Roam; start: number; ms: number } | null = null;
+  private roamOff: Pt = { x: 0, y: 0 };
   private flyU = 0;
   private attach: Attach | null;
   private pos: Pt = { x: 0, y: 0 };
@@ -106,7 +109,7 @@ export class PetEngine {
 
   /** 이름 있는 대본과 이름 없는 대본(그때 만든 것)을 섞은 줄로 바꾼다. 없는 이름은 건너뛴다 */
   playScripts(list: Array<string | Script>, now: number) {
-    this.replace(list.filter((x) => typeof x !== "string" || this.c.scripts[x]), null, now);
+    this.replace(list.filter((x) => typeof x !== "string" || this.c.scripts[x]), null, this.clock(now));
   }
 
   /** 하던 대본을 끊지 않고 줄 끝에 더한다(하던 게 없으면 바로 시작). 없는 이름은 건너뛴다 */
@@ -125,11 +128,11 @@ export class PetEngine {
 
   /** 미리보기 화면용: 이름 없는 대본 하나 */
   playScript(script: Script, now: number) {
-    this.replace([], script, now);
+    this.replace([], script, this.clock(now));
   }
 
   say(text: string, now: number, ms = BUBBLE_MS) {
-    this.bubble = { text: fill(text, this.vars), until: now + ms };
+    this.sayAt(text, this.clock(now), ms);
   }
 
   /** 단계 바꾸기(부화). 뼈대와 쉬는 자리가 바뀐다 */
@@ -163,6 +166,7 @@ export class PetEngine {
     this.blend = null;
     this.scroll = null;
     this.scrollLanded = null;
+    this.endRoam();
     this.rigStage = this._stage;
     this.attach = { to: this.rest.to, dx: 0, dy: 0 };
     this.scale = this.rest.scale;
@@ -189,7 +193,8 @@ export class PetEngine {
     return s;
   }
 
-  frame(now: number): Frame {
+  frame(real: number): Frame {
+    const now = this.clock(real);
     for (let guard = 0; this.run && guard < 16; guard++) {
       const r = this.run.advance(now);
       if (!r.done) {
@@ -198,6 +203,13 @@ export class PetEngine {
       }
       this.land();
       this.next(now);
+    }
+    if (this.roam) {
+      const prev = this.roamOff.x;
+      this.roamOff = roamOffset((now - this.roam.start) / Math.max(1, this.roam.ms), this.roam.ms, this.roam.r);
+      // 누비는 쪽을 본다(날기 중이면 가는 쪽과 더해서)
+      const vx = this.roamOff.x - prev + (this.fly ? Math.sign(this.where(this.fly.to).x - this.fly.from.x) : 0);
+      if (Math.abs(vx) > 0.5) this.facing = vx > 0 ? 1 : -1;
     }
     const pos = this.here();
     const hidden = !!this.rest.hidden && !this.run && !this.blend && this.atRest();
@@ -245,6 +257,18 @@ export class PetEngine {
     };
   }
 
+  /**
+   * 바깥 시간(performance.now) → 캐릭터 시간. 빠르기(tempo)만큼 느리게 흐른다.
+   * 바깥에서 받는 now는 모두 여기를 한 번만 거치고, 안쪽(대본·효과·Frame.now)은 캐릭터 시간만 쓴다
+   */
+  private clock(now: number): number {
+    return now / (this.c.tempo ?? 1);
+  }
+
+  private sayAt(text: string, now: number, ms = BUBBLE_MS) {
+    this.bubble = { text: fill(text, this.vars), until: now + ms };
+  }
+
   private scrollY(now: number): number | null {
     if (this.scroll) {
       this.scrollLanded = null;
@@ -265,16 +289,23 @@ export class PetEngine {
 
   /** 하던 대본을 그 자리에서 멈춘다(날던 중이면 지금 자리에 멈춰 선다) */
   private interrupt() {
-    if (this.fly) {
+    if (this.fly || this.roam) {
       this.pos = this.here();
       this.fly = null;
       this.attach = null;
     }
+    this.endRoam();
     this.run = null;
     this.runId = null;
     this.stepClip = null;
     this.scroll = null;
     this.scrollLanded = null;
+  }
+
+  /** 돌아다니기 끝(끝에는 자리 차이가 거의 0이라 원래 자리로 이어진다) */
+  private endRoam() {
+    this.roam = null;
+    this.roamOff = { x: 0, y: 0 };
   }
 
   /** 스크롤 단계가 다 끝났다: 목표 위치를 남겨 다음 장면에 내보낸다 */
@@ -288,6 +319,7 @@ export class PetEngine {
     if (done) this.lastId = done;
     // 대본이 끝나면 스크롤 단계도 끝난다(마지막 단계가 스크롤이면 목표 위치에 정확히 둔다)
     this.endScroll();
+    this.endRoam();
     const item = this.queue.shift();
     if (item) {
       this.begin(typeof item === "string" ? this.c.scripts[item] : item, now);
@@ -330,6 +362,7 @@ export class PetEngine {
   private enter(step: Step, at: number) {
     this.land();
     this.endScroll();
+    this.endRoam();
     this.stepClip = null;
     switch (step.do) {
       case "fly": {
@@ -343,6 +376,7 @@ export class PetEngine {
         this.facing = facingFor(from, this.where(to), this.facing);
         const clip = step.clip === undefined ? this.c.flyClip[this.rigStage] : step.clip;
         if (clip) this.stepClip = { clip, start: at };
+        if (step.roam) this.roam = { r: step.roam, start: at, ms: step.ms ?? flightMs(from, this.where(to)) };
         break;
       }
       case "place":
@@ -363,7 +397,7 @@ export class PetEngine {
         this.fx = this.fx.filter((f) => !f.fx.startsWith(step.fx));
         break;
       case "say":
-        this.say(step.text, at, step.ms);
+        this.sayAt(step.text, at, step.ms);
         break;
       case "face":
         this.facing = step.dir;
@@ -383,6 +417,7 @@ export class PetEngine {
         if (r && Math.abs(r.to - from) >= 1) {
           const ms = Math.min(step.maxMs ?? SCROLL_MAX_MS, (Math.abs(r.to - from) / (step.speed ?? SCROLL_SPEED)) * 1000);
           this.scroll = { from, to: r.to, start: at, ms };
+          if (step.roam) this.roam = { r: step.roam, start: at, ms };
         }
         break;
       }
@@ -401,10 +436,10 @@ export class PetEngine {
   }
 
   private here(): Pt {
-    if (this.fly) {
-      return flightPoint(this.fly.from, this.where(this.fly.to), this.flyU, { arc: this.fly.arc, wobble: this.fly.wobble });
-    }
-    return this.attach ? this.where(this.attach) : this.pos;
+    const p = this.fly
+      ? flightPoint(this.fly.from, this.where(this.fly.to), this.flyU, { arc: this.fly.arc, wobble: this.fly.wobble })
+      : this.attach ? this.where(this.attach) : this.pos;
+    return { x: p.x + this.roamOff.x, y: p.y + this.roamOff.y };
   }
 
   /** 자리 → 화면 좌표. 화면에 없는 자리면 쉬는 자리, 그것도 없으면 지금 자리 */
