@@ -13,7 +13,9 @@ export function isPublicPath(pathname: string): boolean {
     // 아이폰 단축어 파일(비밀값 없음). 단축어 앱이 쿠키 없이 받을 수 있다
     pathname.startsWith("/shortcuts/") ||
     // 처음 화면 배경 영상·멈춘 그림(비밀값 없음). 로그인 전 화면에서 쓴다
-    pathname.startsWith("/media/")
+    pathname.startsWith("/media/") ||
+    // 동작 미리보기(개발 때만 열리는 화면, 비밀값 없음). 휴대폰에서 로그인 없이 성능을 잰다
+    (pathname === "/dev/pet" && process.env.NODE_ENV !== "production")
   );
 }
 

@@ -21,6 +21,11 @@ describe("isPublicPath", () => {
     expect(isPublicPath("/invite/abc/verify")).toBe(true);
   });
 
+  it("동작 미리보기는 개발 때만 로그인 없이 연다", () => {
+    expect(isPublicPath("/dev/pet")).toBe(process.env.NODE_ENV !== "production");
+    expect(isPublicPath("/dev/petx")).toBe(false);
+  });
+
   it("나머지는 로그인이 필요하다", () => {
     expect(isPublicPath("/")).toBe(false);
     expect(isPublicPath("/devices")).toBe(false);
