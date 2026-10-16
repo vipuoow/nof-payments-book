@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addOneMonth, crackLevel, daysMet, daysToHatch, eggBubble, moodOf, needsHatch, petNickname } from "./rules";
+import { addOneMonth, bigTxs, bigTxThreshold, crackLevel, daysMet, daysToHatch, eggBubble, moodOf, needsHatch, petNickname } from "./rules";
 
 describe("petNickname", () => {
   it("앞뒤 공백(전각·줄바꿈 포함)을 지운 1~10글자", () => {
@@ -62,5 +62,23 @@ describe("부화까지", () => {
     expect(needsHatch({ stage: "baby", seenStage: "egg" })).toBe(true);
     expect(needsHatch({ stage: "baby", seenStage: "baby" })).toBe(false);
     expect(needsHatch({ stage: "egg", seenStage: "egg" })).toBe(false);
+  });
+});
+
+describe("큰 결제", () => {
+  it("기준: 한도의 10%(같으면 포함), 한도가 없거나 0이면 10만 원", () => {
+    expect(bigTxThreshold(1_000_000)).toBe(100_000);
+    expect(bigTxThreshold(null)).toBe(100_000);
+    expect(bigTxThreshold(0)).toBe(100_000);
+    expect(bigTxThreshold(3_000_000)).toBe(300_000);
+  });
+  it("기준 이상인 줄 중 금액이 큰 3개를 화면 순서로", () => {
+    const amounts = [50_000, 120_000, 300_000, 99_999, 100_000, 500_000, 150_000];
+    expect(bigTxs(amounts, 1_000_000)).toEqual([2, 5, 6]);
+  });
+  it("금액이 같으면 위쪽 줄이 먼저 뽑힌다, 없으면 빈 목록", () => {
+    expect(bigTxs([200_000, 200_000, 200_000, 200_000], 1_000_000)).toEqual([0, 1, 2]);
+    expect(bigTxs([1_000, 2_000], null)).toEqual([]);
+    expect(bigTxs([], 1_000_000)).toEqual([]);
   });
 });

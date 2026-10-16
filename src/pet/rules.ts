@@ -60,3 +60,26 @@ export function needsHatch(pet: { stage: PetStage; seenStage: PetStage }): boole
 }
 
 export const STAGE_LABEL: Record<PetStage, string> = { egg: "알", baby: "아기", teen: "청년", adult: "성체" };
+
+/** 큰 결제(설계 고침 3장): 이번 달 한도의 이 비율 이상. 사용자가 나중에 바꿀 수 있게 여기 한곳에 둔다 */
+export const BIG_TX_RATIO = 0.1;
+/** 한도가 없을 때 큰 결제 기준(원) */
+export const BIG_TX_FALLBACK = 100_000;
+/** 둘러보며 멈추는 최대 건수 */
+export const BIG_TX_MAX = 3;
+
+export function bigTxThreshold(limit: number | null): number {
+  return limit && limit > 0 ? limit * BIG_TX_RATIO : BIG_TX_FALLBACK;
+}
+
+/** 화면 순서의 금액 목록 → 멈출 줄 번호(기준 이상 중 금액이 큰 BIG_TX_MAX개, 화면 순서). 금액이 같으면 위쪽 줄 먼저 */
+export function bigTxs(amounts: number[], limit: number | null): number[] {
+  const min = bigTxThreshold(limit);
+  return amounts
+    .map((a, i) => ({ a, i }))
+    .filter((x) => x.a >= min)
+    .sort((p, q) => q.a - p.a || p.i - q.i)
+    .slice(0, BIG_TX_MAX)
+    .map((x) => x.i)
+    .sort((p, q) => p - q);
+}
