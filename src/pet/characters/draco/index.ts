@@ -15,20 +15,18 @@ export const draco: Character = {
   scripts,
   fx: fireFx,
   reactions: {
-    egg: { ok: ["egg-ok"], caution: ["egg-caution"], bad: ["egg-bad"], over: ["egg-over"], none: [] },
     baby: {
       ok: ["baby-ok-ring", "baby-ok-juggle", "baby-ok-fireworks"],
       caution: ["baby-caution-breath", "baby-caution-puff"],
       bad: ["baby-bad-big", "baby-bad-long"],
       over: ["baby-over-stomp", "baby-over-glare"],
-      none: ["baby-none"],
+      none: [],
     },
   },
   shortReactions: {
-    egg: { ok: ["egg-ok"], caution: ["egg-caution"], bad: ["egg-bad"], over: ["egg-over"], none: [] },
     baby: { ok: ["baby-ok-short"], caution: ["baby-caution-short"], bad: ["baby-bad-short"], over: ["baby-over-short"], none: [] },
   },
-  idles: { baby: ["idle-blink", "idle-tail"] },
+  idles: { egg: ["egg-sway"], baby: ["idle-blink", "idle-tail", "idle-look"] },
   lines: {
     none: "한도를 정하면 같이 지켜볼게요.",
     ok: "이번 달 넉넉해요!",
@@ -36,9 +34,9 @@ export const draco: Character = {
     bad: "한도가 얼마 안 남았어요!",
     over: "한도를 넘었어요! 💢",
   },
-  returnTo: { egg: { room: "egg-home" }, baby: { home: "go-perch", room: "go-perch" } },
+  returnTo: { egg: { room: "egg-home" }, baby: { home: "go-home", room: "room-home" } },
   flyClip: { baby: "fly" },
-  // 쉬는 자리: 홈 아기는 부르기 버튼 안에 숨고, 알과 방에서는 방 쉬는 자리(대본 내용은 Task 5에서 채운다)
+  // 쉬는 자리: 홈 아기는 부르기 버튼 안에 숨고, 알과 방에서는 방 쉬는 자리
   rest: (stage, _mood, room) => (stage === "egg" || room ? { to: "room-rest", scale: stage === "egg" ? 2.2 : 2 } : { to: "call", scale: 0.5, hidden: true }),
   restPose: (): Pose => ({}),
   // 따라오는 움직임: 꼬리·하트가 가장 늦게, 날개는 위아래 움직임에도, 머리는 살짝(설계 고침 5장)

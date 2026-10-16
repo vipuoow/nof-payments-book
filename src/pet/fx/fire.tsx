@@ -42,6 +42,9 @@ function Star({ x, y, s, o }: { x: number; y: number; s: number; o: number }) {
 }
 
 export const fireFx: Record<string, FxDef> = {
+  // 한도 카드 끌어 넘기기(설계 고침 4장): 바깥으로 끌었다 제자리로. 그림은 드라코 팔이 대신한다
+  "card-pull-left": { draw: () => null, bar: (c) => ({ pull: -70 * Math.sin(Math.PI * c.u) }) },
+  "card-pull-right": { draw: () => null, bar: (c) => ({ pull: 70 * Math.sin(Math.PI * c.u) }) },
   flame: {
     draw: (c) => stream(c, 1),
     bar: (c) => ({ push: 7 * env(c.u), scorch: Math.min(0.6, c.u * 1.5) }),
@@ -49,11 +52,6 @@ export const fireFx: Record<string, FxDef> = {
   "flame-big": {
     draw: (c) => stream(c, 1.5),
     bar: (c) => ({ push: 13 * env(c.u), scorch: Math.min(0.85, c.u * 1.5) }),
-  },
-  // 알이 막대 끝을 밀어냄(그림 없이 신호만)
-  push: {
-    draw: () => null,
-    bar: (c) => ({ push: 9 * env(c.u, 0.2, 0.3) * (0.6 + 0.4 * Math.abs(Math.sin(c.t / 90))) }),
   },
   "fire-ring": {
     draw: (c) => {
@@ -142,28 +140,6 @@ export const fireFx: Record<string, FxDef> = {
           const a = (i / 5) * Math.PI * 2 + 0.6;
           const tw = 0.5 + 0.5 * Math.sin(c.t / 120 + i * 1.3);
           return <Star key={i} x={c.body.x + Math.cos(a) * 26 * c.scale} y={c.body.y + Math.sin(a) * 22 * c.scale} s={0.6 + tw * 0.5} o={tw * env(c.u)} />;
-        })}
-      </g>
-    ),
-  },
-  sweat: {
-    draw: (c) => (
-      <g>
-        {[0, 1].map((i) => {
-          const p = (c.t / 700 + i / 2) % 1;
-          return <path key={i} d="M0 -5 C3 -1 3 2 0 4 C-3 2 -3 -1 0 -5Z" fill="#7cc4ff"
-            transform={`translate(${c.body.x + (i ? 14 : -14) * c.scale} ${c.head.y - 14 * c.scale + p * 14 * c.scale})`} opacity={(1 - p) * env(c.u)} />;
-        })}
-      </g>
-    ),
-  },
-  "egg-smoke": {
-    draw: (c) => (
-      <g>
-        {[0, 1, 2].map((i) => {
-          const p = (c.t / 1000 + i / 3) % 1;
-          return <circle key={i} cx={c.head.x + Math.sin(c.t / 300 + i) * 6 * c.scale} cy={c.head.y - (12 + p * 34) * c.scale} r={(3 + p * 8) * c.scale}
-            fill="#8f8f8f" opacity={(1 - p) * 0.5 * env(c.u)} />;
         })}
       </g>
     ),

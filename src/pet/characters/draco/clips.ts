@@ -95,43 +95,49 @@ export const clips: Record<string, Clip> = {
     "wing-r": [{ t: 0, rot: -30 }, { t: 350, rot: 50, ease: "back" }, { t: 700, rot: -10 }],
     eyes: [{ t: 0, img: "eyes-happy" }], mouth: [{ t: 0, img: "mouth-open" }],
   } },
-  drag: { ms: 500, loop: true, tracks: {
-    "arm-l": [{ t: 0, rot: -100 }], "arm-r": [{ t: 0, rot: 100 }],
-    body: [{ t: 0, rot: -12 }],
-    "wing-l": [{ t: 0, rot: 20 }, { t: 250, rot: -40 }, { t: 500, rot: 20 }],
-    "wing-r": [{ t: 0, rot: -20 }, { t: 250, rot: 40 }, { t: 500, rot: -20 }],
+
+  // 부르기 버튼에서 튀어나옴 / 들어감(설계 고침 3장)
+  pop: { ms: 420, tracks: {
+    body: [{ t: 0, sx: 0.05, sy: 0.05 }, { t: 90, sx: 0.5, sy: 0.7 }, { t: 220, sx: 1.15, sy: 1.12 }, { t: 320, sx: 0.95, sy: 0.98 }, { t: 420, sx: 1, sy: 1 }],
+    "wing-l": [{ t: 0, rot: 30 }, { t: 220, rot: -40 }, { t: 420, rot: 10 }], "wing-r": [{ t: 0, rot: -30 }, { t: 220, rot: 40 }, { t: 420, rot: -10 }],
+    eyes: [{ t: 0, img: "eyes-happy" }, { t: 400, img: "eyes-open" }], mouth: [{ t: 0, img: "mouth-open" }, { t: 400, img: "mouth-smile" }],
+  } },
+  shrink: { ms: 340, tracks: {
+    body: [{ t: 0, sx: 1, sy: 1 }, { t: 110, sx: 1.1, sy: 0.9 }, { t: 340, sx: 0.05, sy: 0.05, ease: "in" }],
     eyes: [{ t: 0, img: "eyes-happy" }],
+  } },
+  // 둘러보기: 고개 숙여 내려다보며 살짝 둥실(반복)
+  peer: { ms: 1200, loop: true, tracks: {
+    head: [{ t: 0, rot: 10 }, { t: 600, rot: 14 }, { t: 1200, rot: 10 }],
+    body: [{ t: 0, y: 0 }, { t: 600, y: -2 }, { t: 1200, y: 0 }],
+    "wing-l": [{ t: 0, rot: 12 }, { t: 300, rot: -22 }, { t: 600, rot: 12 }, { t: 900, rot: -22 }, { t: 1200, rot: 12 }],
+    "wing-r": [{ t: 0, rot: -12 }, { t: 300, rot: 22 }, { t: 600, rot: -12 }, { t: 900, rot: 22 }, { t: 1200, rot: -12 }],
+    eyes: [{ t: 0, img: "eyes-open" }], mouth: [{ t: 0, img: "mouth-smile" }],
+  } },
+  // 큰 결제 앞에서 살짝 화냄
+  huff: { ms: 700, tracks: {
+    body: [{ t: 0, sx: 1, sy: 1 }, { t: 120, sx: 1.08, sy: 0.94 }, { t: 260, sx: 0.98, sy: 1.04 }, { t: 400, sx: 1.06, sy: 0.96 }, { t: 700, sx: 1, sy: 1 }],
+    head: [{ t: 0, rot: 0 }, { t: 150, rot: 8 }, { t: 700, rot: 6 }],
+    eyes: [{ t: 0, img: "eyes-angry" }], mouth: [{ t: 0, img: "mouth-grit" }],
+  } },
+  // 한도 카드 가장자리를 붙잡고 끌기(반복)
+  grab: { ms: 500, loop: true, tracks: {
+    "arm-l": [{ t: 0, rot: -95 }, { t: 250, rot: -105 }, { t: 500, rot: -95 }], "arm-r": [{ t: 0, rot: 95 }, { t: 250, rot: 105 }, { t: 500, rot: 95 }],
+    body: [{ t: 0, rot: -8 }, { t: 250, rot: -11 }, { t: 500, rot: -8 }],
+    "wing-l": [{ t: 0, rot: 20 }, { t: 250, rot: -40 }, { t: 500, rot: 20 }], "wing-r": [{ t: 0, rot: -20 }, { t: 250, rot: 40 }, { t: 500, rot: -20 }],
+    eyes: [{ t: 0, img: "eyes-closed" }], mouth: [{ t: 0, img: "mouth-grit" }],
   } },
 
   // ── 알 ──
-  "egg-bounce": { ms: 1400, tracks: {
-    egg: [{ t: 0, y: 0, sy: 1 }, { t: 150, y: 0, sy: 0.9 }, { t: 350, y: -14, sy: 1.05, ease: "out" }, { t: 550, y: 0, sy: 1, ease: "in" },
-      { t: 620, sy: 0.92 }, { t: 800, y: -8, sy: 1.03, ease: "out" }, { t: 980, y: 0, ease: "in" }, { t: 1050, sy: 0.96 }, { t: 1400, y: 0, sy: 1 }],
-    glow: [{ t: 0, opacity: 0 }, { t: 350, opacity: 0.6 }, { t: 1400, opacity: 0 }],
-  } },
-  "egg-shiver": { ms: 1400, tracks: { egg: wobble(1400, 70, 4) } },
-  "egg-shake-hard": { ms: 1600, tracks: {
-    egg: wobble(1600, 90, (u) => 6 + 8 * Math.sin(u * Math.PI), { decay: false }),
-    crack: [{ t: 0, x: 0 }],
-  } },
-  "egg-fume": { ms: 2000, tracks: {
-    egg: wobble(2000, 110, 6),
-    glow: [{ t: 0, opacity: 0 }],
-  } },
+  // 방의 알: 숨 쉬듯 살짝 기울며 둥실
+  "egg-sway": { ms: 2400, tracks: { egg: [{ t: 0, rot: -2, y: 0 }, { t: 1200, rot: 2, y: -1.5 }, { t: 2400, rot: -2, y: 0 }] } },
   "egg-tap": { ms: 560, tracks: { egg: [
     { t: 0, rot: 0, sy: 1 }, { t: 70, rot: 0, sy: 0.92 }, { t: 170, rot: -9, sy: 1.04 }, { t: 300, rot: 6, sy: 1 }, { t: 430, rot: -2 }, { t: 560, rot: 0 },
   ] } },
-  "egg-roll-left": { ms: 900, tracks: { egg: [{ t: 0, x: 0, rot: 0 }, { t: 450, x: -36, rot: -360, ease: "out" }, { t: 900, x: 0, rot: 0 }] } },
-  "egg-roll-right": { ms: 900, tracks: { egg: [{ t: 0, x: 0, rot: 0 }, { t: 450, x: 36, rot: 360, ease: "out" }, { t: 900, x: 0, rot: 0 }] } },
-  "egg-drop": { ms: 900, tracks: { egg: [
-    { t: 0, y: -160, rot: -20, sy: 1 }, { t: 450, y: 0, rot: 0, ease: "in" }, { t: 520, sy: 0.8 }, { t: 650, y: -16, sy: 1.05, ease: "out" },
-    { t: 800, y: 0, sy: 1, ease: "in" }, { t: 900, y: 0, sy: 1 },
-  ] } },
-  "egg-rolling": { ms: 600, loop: true, tracks: { egg: [{ t: 0, rot: 0 }, { t: 600, rot: 360, ease: "linear" }] } },
   "egg-glow-shake": { ms: 2200, tracks: {
     egg: wobble(2200, 80, (u) => 2 + 12 * u, { decay: false }),
     glow: [{ t: 0, opacity: 0 }, { t: 1600, opacity: 0.9 }, { t: 2200, opacity: 1 }],
-    crack: [{ t: 0, img: "egg-crack-1" }, { t: 700, img: "egg-crack-2" }, { t: 1400, img: "egg-crack-3" }],
+    crack: [{ t: 0, img: "egg-crack-1" }, { t: 450, img: "egg-crack-2" }, { t: 900, img: "egg-crack-3" }],
   } },
   "egg-burst": { ms: 700, tracks: {
     "shell-top": [{ t: 0, opacity: 1, x: 0, y: 0, rot: 0 }, { t: 700, opacity: 0, x: 40, y: -90, rot: 200, ease: "out" }],

@@ -1,49 +1,53 @@
 import { describe, expect, it } from "vitest";
 import { draco } from "./characters/draco";
 import { queueFor, type PlanCtx } from "./plan";
+import type { Script } from "./script";
 
-const ctx = (over: Partial<PlanCtx> = {}): PlanCtx => ({
-  character: draco, pet: { stage: "egg", seenStage: "egg" }, stage: "egg", mood: "ok", rand: () => 0, ...over,
+const base: PlanCtx = { character: draco, pet: { stage: "baby", seenStage: "baby" }, stage: "baby", mood: "ok", room: false, out: false, rand: () => 0 };
+const ids = (q: Array<string | Script>) => q.map((x) => (typeof x === "string" ? x : x.id));
+
+describe("queueFor — 홈", () => {
+  it("부르기: 나옴 → 막대 위 → 반응 → 둘러보기(큰 결제마다 멈춤) → 끝 → 버튼으로", () => {
+    expect(ids(queueFor({ kind: "call" }, { ...base, big: 2, scrollable: true }))).toEqual([
+      "pop-out", "hover-bar", "baby-ok-ring", "browse-in", "browse-big-0", "browse-big-1", "browse-end", "go-home",
+    ]);
+  });
+  it("한도가 없으면 반응 없이 둘러보기", () => {
+    expect(ids(queueFor({ kind: "call" }, { ...base, mood: "none", big: 0, scrollable: false }))).toEqual([
+      "pop-out", "hover-bar", "browse-in", "browse-end", "go-home",
+    ]);
+  });
+  it("결제가 하나도 없으면(scrollable false, big 0, empty) 둘러보기를 건너뛴다", () => {
+    expect(ids(queueFor({ kind: "call" }, { ...base, big: 0, scrollable: false, empty: true }))).toEqual([
+      "pop-out", "hover-bar", "baby-ok-ring", "go-home",
+    ]);
+  });
+  it("이미 나와 있으면 부르기는 무시", () => {
+    expect(queueFor({ kind: "call" }, { ...base, out: true })).toEqual([]);
+  });
+  it("달 넘기기: 숨어 있으면 튀어나와서, 나와 있으면 바로 가장자리를 잡는다", () => {
+    expect(ids(queueFor({ kind: "month-start", dir: 1 }, base))).toEqual(["pop-out", "month-grab-right"]);
+    expect(ids(queueFor({ kind: "month-start", dir: -1 }, { ...base, out: true }))).toEqual(["month-grab-left"]);
+    expect(ids(queueFor({ kind: "month-end", dir: 1 }, base))).toEqual(["baby-ok-short", "go-home"]);
+    expect(ids(queueFor({ kind: "month-end", dir: 1 }, { ...base, mood: "none" }))).toEqual(["go-home"]);
+  });
+  it("홈에서는 열기·대기·누르기에 아무것도 하지 않는다", () => {
+    expect(queueFor({ kind: "open" }, base)).toEqual([]);
+    expect(queueFor({ kind: "idle" }, base)).toEqual([]);
+    expect(queueFor({ kind: "tap" }, base)).toEqual([]);
+  });
 });
-const baby = (over: Partial<PlanCtx> = {}) => ctx({ pet: { stage: "baby", seenStage: "baby" }, stage: "baby", ...over });
 
-describe("queueFor: 알", () => {
-  it("홈 열기: 기분 반응. 막 만났으면 먼저 떨어져 굴러온다. 한도가 없으면 가만히", () => {
-    expect(queueFor({ kind: "open", intro: null }, ctx())).toEqual(["egg-ok"]);
-    expect(queueFor({ kind: "open", intro: null }, ctx({ mood: "over" }))).toEqual(["egg-over"]);
-    expect(queueFor({ kind: "open", intro: "met" }, ctx())).toEqual(["egg-drop", "egg-ok"]);
-    expect(queueFor({ kind: "open", intro: null }, ctx({ mood: "none" }))).toEqual([]);
+describe("queueFor — 상태 보러가기(방)", () => {
+  const room = { ...base, room: true };
+  it("부화할 차례면 열자마자 부화, 아니면 아무것도", () => {
+    expect(ids(queueFor({ kind: "open" }, { ...room, pet: { stage: "baby", seenStage: "egg" }, stage: "egg" }))).toEqual(["hatch-egg"]);
+    expect(queueFor({ kind: "open" }, room)).toEqual([]);
   });
-  it("부화할 차례면 부화 장면부터", () => {
-    expect(queueFor({ kind: "open", intro: null }, ctx({ pet: { stage: "baby", seenStage: "egg" } }))).toEqual(["hatch-egg"]);
-  });
-  it("누르기·달 넘기기", () => {
-    expect(queueFor({ kind: "tap" }, ctx())).toEqual(["egg-tap"]);
-    expect(queueFor({ kind: "month-start", dir: -1 }, ctx())).toEqual(["egg-roll-left"]);
-    expect(queueFor({ kind: "month-start", dir: 1 }, ctx())).toEqual(["egg-roll-right"]);
-    expect(queueFor({ kind: "month-end", dir: 1 }, ctx({ mood: "caution" }))).toEqual(["egg-caution"]);
-    expect(queueFor({ kind: "idle" }, ctx())).toEqual([]);
-  });
-});
-
-describe("queueFor: 아기", () => {
-  it("홈 열기: 위에서 내려와 한도 카드에서 반응하고 대기 자리로. 한도가 없으면 바로 대기 자리로", () => {
-    expect(queueFor({ kind: "open", intro: null }, baby())).toEqual(["enter-top", "arrive", "baby-ok-ring", "go-perch"]);
-    expect(queueFor({ kind: "open", intro: null }, baby({ mood: "none" }))).toEqual(["enter-top", "go-perch"]);
-  });
-  it("같은 상태라도 rand에 따라 다른 대본", () => {
-    expect(queueFor({ kind: "open", intro: null }, baby({ rand: () => 0.99 }))[2]).toBe("baby-ok-fireworks");
-  });
-  it("누르면 불려 나와 반응하고 돌아간다. 한도가 없으면 그 자리에서", () => {
-    expect(queueFor({ kind: "tap" }, baby({ mood: "bad" }))).toEqual(["arrive", "baby-bad-big", "go-perch"]);
-    expect(queueFor({ kind: "tap" }, baby({ mood: "none" }))).toEqual(["baby-none"]);
-  });
-  it("달 넘기기: 지난달은 왼쪽으로 날아가 반대쪽에서 돌아와 짧게 반응", () => {
-    expect(queueFor({ kind: "month-start", dir: -1 }, baby())).toEqual(["month-left"]);
-    expect(queueFor({ kind: "month-end", dir: -1 }, baby({ mood: "over" }))).toEqual(["enter-right", "arrive", "baby-over-short", "go-perch"]);
-    expect(queueFor({ kind: "month-end", dir: 1 }, baby({ mood: "none" }))).toEqual(["enter-left", "go-perch"]);
-  });
-  it("대기 중 가끔 짧은 동작", () => {
-    expect(queueFor({ kind: "idle" }, baby())).toEqual(["idle-blink"]);
+  it("누르기: 알은 톡, 아기는 반가워함. 대기는 가끔 짧은 동작", () => {
+    expect(ids(queueFor({ kind: "tap" }, { ...room, stage: "egg", pet: { stage: "egg", seenStage: "egg" } }))).toEqual(["egg-tap"]);
+    expect(ids(queueFor({ kind: "tap" }, room))).toEqual(["room-hello"]);
+    expect(ids(queueFor({ kind: "idle" }, room))).toEqual(["idle-blink"]);
+    expect(ids(queueFor({ kind: "idle" }, { ...room, stage: "egg", pet: { stage: "egg", seenStage: "egg" } }))).toEqual(["egg-sway"]);
   });
 });

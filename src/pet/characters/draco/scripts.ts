@@ -5,24 +5,12 @@ const HOVER = { to: "limit-end", dx: -40, dy: -58 } as const;
 
 const s = (id: string, steps: Step[], extra: Omit<Script, "id" | "steps"> = {}): Script => ({ id, steps, ...extra });
 
-/** ⑤ 드라코 행동 대본(설계 드라코 3장·4-1). 반응 대본은 정지 비행(arrive) 중에 실행된다 */
+/** ⑤ 드라코 행동 대본(설계 드라코 3장·4-1). 반응 대본은 막대 위 정지 비행(hover-bar) 중에 실행된다 */
 export const scripts: Record<string, Script> = Object.fromEntries([
   // ── 알 ──
-  s("egg-ok", [{ do: "fx", fx: "sparkle", ms: 1400, wait: false }, { do: "play", clip: "egg-bounce" }]),
-  s("egg-caution", [{ do: "fx", fx: "sweat", ms: 1400, wait: false }, { do: "play", clip: "egg-shiver" }]),
-  s("egg-bad", [{ do: "fx", fx: "push", ms: 1600, wait: false }, { do: "play", clip: "egg-shake-hard" }]),
-  s("egg-over", [{ do: "fx", fx: "egg-smoke", ms: 2000, wait: false }, { do: "play", clip: "egg-fume" }]),
   s("egg-tap", [{ do: "play", clip: "egg-tap" }]),
-  s("egg-roll-left", [{ do: "play", clip: "egg-roll-left" }]),
-  s("egg-roll-right", [{ do: "play", clip: "egg-roll-right" }]),
-  // 만나기 직후: 카드 위로 톡 떨어져 한도 선 자리로 굴러간다
-  s("egg-drop", [
-    { do: "place", to: "limit-card", dx: -120 },
-    { do: "play", clip: "egg-drop" },
-    { do: "face", dir: 1 },
-    { do: "fly", to: "rest", ms: 800, arc: 0, wobble: 0, clip: "egg-rolling" },
-  ]),
-  s("egg-home", [{ do: "fly", to: "rest", ms: 500, arc: 0, wobble: 0, clip: "egg-rolling" }]),
+  s("egg-sway", [{ do: "play", clip: "egg-sway" }]),
+  s("egg-home", [{ do: "fly", to: "rest", ms: 500, arc: 0, wobble: 0 }]),
   // 부화(한 번뿐): 빛남 → 금 번짐 → 크게 흔들림 → 껍데기가 튐 → 아기가 고개를 내밀고 두리번 → 처음 날아올라 대기 자리로
   s("hatch-egg", [
     { do: "play", clip: "egg-glow-shake" },
@@ -42,24 +30,26 @@ export const scripts: Record<string, Script> = Object.fromEntries([
     { do: "signal", name: "hatched" },
   ], { rig: "baby" }),
 
-  // ── 아기: 오가기 ──
-  s("enter-top", [{ do: "place", to: "call", scale: 1 }]),
-  s("enter-left", [{ do: "place", to: "card-left", scale: 1 }]),
-  s("enter-right", [{ do: "place", to: "card-right", scale: 1 }]),
-  s("arrive", [{ do: "layer", clip: null }, { do: "fly", ...HOVER, scale: 1 }, { do: "layer", clip: "flap" }, { do: "face", dir: 1 }]),
-  s("go-perch", [{ do: "layer", clip: null }, { do: "fly", to: "rest", arc: 0.25 }, { do: "play", clip: "land" }]),
-  s("month-left", [
-    { do: "layer", clip: null },
-    { do: "fly", to: "limit-card", dx: -110, dy: -50, scale: 1, ms: 320 },
-    { do: "face", dir: -1 },
-    { do: "fly", to: "card-left", ms: 420, arc: 0.06, clip: "drag" },
+  // ── 아기(홈): 부르기 버튼에서 나오고 들어가기 ──
+  s("pop-out", [{ do: "place", to: "call", scale: 0.5 }, { do: "play", clip: "pop" }]),
+  s("hover-bar", [{ do: "fly", ...HOVER, scale: 1 }, { do: "layer", clip: "flap" }, { do: "face", dir: 1 }]),
+  s("go-home", [{ do: "focus", index: -1 }, { do: "layer", clip: null }, { do: "fly", to: "call", scale: 0.5, arc: 0.2 }, { do: "play", clip: "shrink" }]),
+  // 둘러보기 시작: 화면 위쪽 3분의 1로 가서 내려다본다
+  s("browse-in", [{ do: "layer", clip: null }, { do: "fly", to: "browse", scale: 0.9, ms: 500 }, { do: "face", dir: 1 }, { do: "layer", clip: "peer" }]),
+  // 달 넘기기: 다음 달이면 오른쪽 가장자리를 잡고 왼쪽으로, 지난달이면 반대
+  s("month-grab-right", [
+    { do: "layer", clip: null }, { do: "fly", to: "card-right", dx: 4, ms: 380, scale: 0.9 }, { do: "face", dir: -1 },
+    { do: "fx", fx: "card-pull-left", ms: 900, wait: false }, { do: "play", clip: "grab", ms: 900 },
   ]),
-  s("month-right", [
-    { do: "layer", clip: null },
-    { do: "fly", to: "limit-card", dx: -110, dy: -50, scale: 1, ms: 320 },
-    { do: "face", dir: 1 },
-    { do: "fly", to: "card-right", ms: 420, arc: 0.06, clip: "drag" },
+  s("month-grab-left", [
+    { do: "layer", clip: null }, { do: "fly", to: "card-left", dx: -4, ms: 380, scale: 0.9 }, { do: "face", dir: 1 },
+    { do: "fx", fx: "card-pull-right", ms: 900, wait: false }, { do: "play", clip: "grab", ms: 900 },
   ]),
+
+  // ── 상태 보러가기(방) ──
+  s("room-home", [{ do: "layer", clip: null }, { do: "fly", to: "rest", arc: 0.2 }, { do: "play", clip: "land" }]),
+  s("room-hello", [{ do: "play", clip: "spin" }, { do: "play", clip: "smug", ms: 700 }]),
+  s("idle-look", [{ do: "play", clip: "look-around" }]),
   s("idle-blink", [{ do: "play", clip: "blink" }]),
   s("idle-tail", [{ do: "play", clip: "tail-wag" }]),
 
@@ -121,10 +111,37 @@ export const scripts: Record<string, Script> = Object.fromEntries([
     { do: "fx", fx: "smoke", ms: 1600, wait: false },
     { do: "play", clip: "stomp" },
   ]),
-  s("baby-none", [{ do: "play", clip: "smug" }, { do: "say", text: "한도를 정하면 같이 지켜볼게요." }]),
   // 달을 넘긴 뒤 짧은 반응
   s("baby-ok-short", [{ do: "play", clip: "spin" }, { do: "fx", fx: "sparkle", ms: 800, wait: false }, { do: "play", clip: "smug", ms: 600 }]),
   s("baby-caution-short", [{ do: "play", clip: "inhale", ms: 400 }, { do: "fx", fx: "flame", ms: 700, at: "limit-end", wait: false }, { do: "play", clip: "breath-fire", ms: 800 }]),
   s("baby-bad-short", [{ do: "play", clip: "pant", ms: 1200 }]),
   s("baby-over-short", [{ do: "fx", fx: "anger", ms: 1200, wait: false }, { do: "play", clip: "stomp", ms: 1200 }]),
 ].map((x) => [x.id, x]));
+
+/**
+ * 결제 둘러보기 대본 줄(설계 고침 3장). big: 멈출 큰 결제 수(화면 순서로 0..big-1이 초점), scrollable: 화면을 스크롤할 수 있나.
+ * 큰 결제마다: 초점 → 그 줄로 스크롤 → 줄 위로 내려와 화냄 → 그 줄에 불 → 다시 둘러보기 자리로.
+ * 끝: 스크롤할 수 있으면 맨 아래 → 숨 고름 → 빠르게 맨 위, 아니면 마지막 줄까지 날아갔다 온다.
+ */
+export function browseScripts(big: number, scrollable: boolean): Script[] {
+  const stops = Array.from({ length: big }, (_, i): Script => ({
+    id: `browse-big-${i}`,
+    steps: [
+      { do: "focus", index: i },
+      { do: "scroll", to: "focus" },
+      { do: "layer", clip: null },
+      { do: "fly", to: "tx-focus", dy: -6, ms: 420, scale: 0.9 },
+      { do: "play", clip: "huff" },
+      { do: "fx", fx: "flame", ms: 900, at: "tx-focus", wait: false },
+      { do: "play", clip: "breath-fire", ms: 900 },
+      { do: "fly", to: "browse", ms: 420 },
+      { do: "layer", clip: "peer" },
+    ],
+  }));
+  const end: Script = scrollable
+    ? { id: "browse-end", steps: [{ do: "focus", index: -1 }, { do: "scroll", to: "bottom" }, { do: "wait", ms: 500 }, { do: "scroll", to: "top", speed: 2500, maxMs: 1200 }] }
+    : { id: "browse-end", steps: [
+      { do: "focus", index: -1 }, { do: "layer", clip: null }, { do: "fly", to: "list-end", dy: -6, ms: 700 }, { do: "wait", ms: 400 }, { do: "fly", to: "browse", ms: 500 },
+    ] };
+  return [...stops, end];
+}

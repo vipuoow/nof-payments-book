@@ -10,6 +10,7 @@ import type { PetStage, PetView } from "./data";
 import { drawImg, fxCtx, Parts } from "./draw";
 import { PetEngine, type Frame } from "./engine";
 import { queueFor, type PetEvent } from "./plan";
+import type { Script } from "./script";
 import { eggBubble, needsHatch, type Mood } from "./rules";
 
 export type StageHandle = { run: (ids: string[]) => void; play: (clip: string) => void };
@@ -62,7 +63,7 @@ export default function PetStage({ pet, mood, art, intro = null, lab = false, on
   const live = useRef({ mood, still, hidden });
   const img = (key: string, w: number, h: number) => drawImg(character, art, key, w, h);
 
-  const ctx = () => ({ character, pet, stage: engine.current!.stage, mood: live.current.mood });
+  const ctx = () => ({ character, pet, stage: engine.current!.stage, mood: live.current.mood, room: false, out: false });
   const plan = (ev: PetEvent) => queueFor(ev, ctx());
 
   function writeBar(f: Frame | null) {
@@ -136,10 +137,11 @@ export default function PetStage({ pet, mood, art, intro = null, lab = false, on
     if (!raf.current) raf.current = requestAnimationFrame(loop);
   }
 
-  function run(ids: string[]) {
+  // 임시(Task 6에서 그림판을 다시 쓴다): 이름 없는 대본도 받는다
+  function run(ids: Array<string | Script>) {
     window.clearTimeout(idleTimer.current);
-    if (ids.length && first.current === null) first.current = ids[0];
-    if (ids.length) engine.current?.play(ids, performance.now());
+    if (ids.length && first.current === null) first.current = typeof ids[0] === "string" ? ids[0] : ids[0].id;
+    if (ids.length) engine.current?.playScripts(ids, performance.now());
     kick();
   }
 
@@ -184,7 +186,7 @@ export default function PetStage({ pet, mood, art, intro = null, lab = false, on
         markSeen(pet.stage);
       }
       kick();
-    } else run(plan({ kind: "open", intro }));
+    } else run(plan({ kind: "open" }));
 
     const onScroll = () => kick();
     const onVisibility = () => {

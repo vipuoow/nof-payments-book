@@ -4,6 +4,7 @@ import { PET_STAGES } from "@/pet/data";
 import type { Step } from "@/pet/script";
 import { DRACO_IMGS } from "./imgs";
 import { draco } from "./index";
+import { browseScripts } from "./scripts";
 
 const parts = new Set(Object.values(draco.rigs).flatMap((r) => r!.parts.map((p) => p.id)));
 const imgs = new Set<string>(DRACO_IMGS);
@@ -52,6 +53,9 @@ describe("드라코 설정 검사(새 동작·대본을 더할 때 실수를 잡
       if (script.then) expect(draco.scripts[script.then], `${id}: 다음 ${script.then}`).toBeDefined();
       script.steps.forEach((s) => check(id, s));
     }
+    for (const [big, scrollable] of [[3, true], [2, false], [0, true], [0, false]] as const) {
+      for (const script of browseScripts(big, scrollable)) script.steps.forEach((s) => check(script.id, s));
+    }
   });
 
   it("반응·짧은 반응·대기·돌아가기·나는 동작이 가리키는 것이 있다", () => {
@@ -60,7 +64,7 @@ describe("드라코 설정 검사(새 동작·대본을 더할 때 실수를 잡
       expect(draco.scripts[id!], id).toBeDefined();
     }
     for (const id of Object.values(draco.flyClip)) expect(draco.clips[id!], id).toBeDefined();
-    for (const stage of ["egg", "baby"] as const) {
+    for (const stage of ["baby"] as const) {
       for (const mood of ["ok", "caution", "bad", "over"] as const) expect(draco.reactions[stage]![mood].length, `${stage}/${mood}`).toBeGreaterThan(0);
     }
   });
@@ -73,5 +77,21 @@ describe("드라코 설정 검사(새 동작·대본을 더할 때 실수를 잡
 
   it("1-1은 알과 아기 뼈대가 있다", () => {
     expect(PET_STAGES.filter((s) => draco.rigs[s])).toEqual(["egg", "baby"]);
+  });
+});
+
+describe("browseScripts", () => {
+  it("큰 결제마다 초점→스크롤→내려가 화내고 불→다시 위로, 끝은 맨 아래→맨 위", () => {
+    const s = browseScripts(2, true);
+    expect(s.map((x) => x.id)).toEqual(["browse-big-0", "browse-big-1", "browse-end"]);
+    expect(s[1].steps[0]).toEqual({ do: "focus", index: 1 });
+    expect(s[1].steps.some((x) => x.do === "fx" && x.at === "tx-focus")).toBe(true);
+    expect(s[2].steps.filter((x) => x.do === "scroll").map((x) => (x as { to: string }).to)).toEqual(["bottom", "top"]);
+  });
+  it("스크롤할 게 없으면 화면은 그대로 두고 마지막 줄까지 날아갔다 온다", () => {
+    const end = browseScripts(0, false)[0];
+    expect(end.id).toBe("browse-end");
+    expect(end.steps.some((x) => x.do === "scroll")).toBe(false);
+    expect(end.steps.some((x) => x.do === "fly" && x.to === "list-end")).toBe(true);
   });
 });

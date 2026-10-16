@@ -1,12 +1,14 @@
 import type { Character } from "./character";
+import { browseScripts } from "./characters/draco/scripts";
 import type { PetStage } from "./data";
 import { needsHatch, type Mood } from "./rules";
-import { pick } from "./script";
+import { pick, type Script } from "./script";
 
 /** 그림판에 일어나는 일 */
 export type PetEvent =
-  | { kind: "open"; intro: "met" | null }
+  | { kind: "open" }
   | { kind: "tap" }
+  | { kind: "call" }
   | { kind: "month-start"; dir: -1 | 1 }
   | { kind: "month-end"; dir: -1 | 1 }
   | { kind: "idle" };
@@ -17,41 +19,43 @@ export type PlanCtx = {
   /** 지금 화면에 보이는 단계(부화 장면 전에는 알) */
   stage: PetStage;
   mood: Mood;
+  /** 상태 보러가기 칸(방)인가 */
+  room: boolean;
+  /** 지금 나와 있나(부르기 버튼 밖) */
+  out: boolean;
+  /** 부르기: 멈출 큰 결제 수, 화면을 스크롤할 수 있나, 결제 줄이 하나도 없나 */
+  big?: number;
+  scrollable?: boolean;
+  empty?: boolean;
   rand?: () => number;
 };
 
 /**
- * 일 → 실행할 대본 줄(설계 드라코 3장).
- * 알: 홈 열기 = 기분 반응(막 만났으면 떨어져 굴러온 뒤), 부화할 차례면 부화 장면. 누르기 = 톡 흔들림. 달 넘기기 = 그쪽으로 굴렀다 돌아옴.
- * 아기: 홈 열기 = 위에서 내려와 한도 카드에서 반응 → 대기 자리. 누르기 = 불려 나와 반응 → 대기 자리.
- *       달 넘기기 = 그쪽으로 날아가 나갔다가 새 달이 뜨면 반대쪽에서 들어와 짧게 반응 → 대기 자리. 한도가 없으면 반응 없이 대기.
+ * 일 → 실행할 대본 줄(설계 고침 2~4장).
+ * 홈(아기): 부르기 = 나옴 → 막대 위 반응 → 결제 둘러보기 → 버튼으로. 달 넘기기 = (숨어 있으면 나와서) 카드 가장자리를 잡고 넘김 → 새 달 짧은 반응 → 버튼으로.
+ * 방: 열기 = 부화할 차례면 부화. 누르기 = 알은 톡, 아기는 반가워함. 대기 = 가끔 짧은 동작.
+ * (browseScripts가 드라코 파일에 있어 이 파일이 드라코를 안다. 캐릭터가 늘면 Character에 browse 함수로 옮긴다)
  */
-export function queueFor(ev: PetEvent, x: PlanCtx): string[] {
+export function queueFor(ev: PetEvent, x: PlanCtx): Array<string | Script> {
   const rand = x.rand ?? Math.random;
   const one = (list: string[] | undefined) => (list && list.length ? [pick(list, rand)] : []);
-  const react = () => one(x.character.reactions[x.stage]?.[x.mood]);
-  const short = () => one(x.character.shortReactions[x.stage]?.[x.mood]);
 
-  if (x.stage === "egg") {
+  if (x.room) {
     switch (ev.kind) {
-      case "open":
-        if (needsHatch(x.pet)) return ["hatch-egg"];
-        return ev.intro === "met" ? ["egg-drop", ...react()] : react();
-      case "tap": return ["egg-tap"];
-      case "month-start": return [ev.dir < 0 ? "egg-roll-left" : "egg-roll-right"];
-      case "month-end": return react();
-      case "idle": return one(x.character.idles.egg);
+      case "open": return needsHatch(x.pet) ? ["hatch-egg"] : [];
+      case "tap": return [x.stage === "egg" ? "egg-tap" : "room-hello"];
+      case "idle": return one(x.character.idles[x.stage]);
+      default: return [];
     }
   }
-  const none = x.mood === "none";
   switch (ev.kind) {
-    case "open": return none ? ["enter-top", "go-perch"] : ["enter-top", "arrive", ...react(), "go-perch"];
-    case "tap": return none ? react() : ["arrive", ...react(), "go-perch"];
-    case "month-start": return [ev.dir < 0 ? "month-left" : "month-right"];
-    case "month-end": {
-      const enter = ev.dir < 0 ? "enter-right" : "enter-left";
-      return none ? [enter, "go-perch"] : [enter, "arrive", ...short(), "go-perch"];
+    case "call": {
+      if (x.out) return [];
+      const browse = x.empty ? [] : ["browse-in", ...browseScripts(x.big ?? 0, !!x.scrollable)];
+      return ["pop-out", "hover-bar", ...one(x.character.reactions[x.stage]?.[x.mood]), ...browse, "go-home"];
     }
-    case "idle": return one(x.character.idles[x.stage]);
+    case "month-start": return [...(x.out ? [] : ["pop-out"]), ev.dir < 0 ? "month-grab-left" : "month-grab-right"];
+    case "month-end": return [...one(x.character.shortReactions[x.stage]?.[x.mood]), "go-home"];
+    default: return [];
   }
 }
