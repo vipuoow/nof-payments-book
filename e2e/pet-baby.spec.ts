@@ -24,12 +24,22 @@ test("부화: 조건을 채운 뒤 처음 홈을 열면 두 사람이 각자 한
   await page.reload();
   await expect(petStage(page)).toHaveAttribute("data-pet-first", "enter-top", { timeout: 15_000 });
 
-  const other = await browser.newContext({ ...devices["iPhone 13"] });
-  await signIn(other, g.member.email);
-  const spouse = await other.newPage();
-  await spouse.goto("http://127.0.0.1:3100/");
-  await expect(spouse.locator(".pet-stage")).toHaveAttribute("data-pet-first", "hatch-egg", { timeout: 15_000 });
-  await other.close();
+  // 같은 가계부의 다른 사람도 처음 한 번은 부화를 보고, 그 뒤로는 다시 보지 않는다
+  const other = await browser.newContext({ ...devices["iPhone 13"], baseURL: test.info().project.use.baseURL });
+  try {
+    await signIn(other, g.member.email);
+    const spouse = await other.newPage();
+    await skipHint(spouse);
+    await spouse.goto("/");
+    await expect(petStage(spouse)).toHaveAttribute("data-pet-first", "hatch-egg", { timeout: 15_000 });
+    // 부화가 끝나야(마지막 hatched 신호) 본 것으로 기록된다
+    await petSettled(spouse);
+    await expect.poll(() => seenOf(g.member.userId)).toBe("baby");
+    await spouse.reload();
+    await expect(petStage(spouse)).toHaveAttribute("data-pet-first", "enter-top", { timeout: 15_000 });
+  } finally {
+    await other.close();
+  }
 });
 
 test("아기 드라코: 내려와 반응하고 대기 자리(맨 위 가운데)로, 누르면 불려 나오고, 달을 넘겨도 대기 자리로 돌아온다", async ({ page, context }) => {
