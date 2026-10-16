@@ -3,12 +3,14 @@
 import { useActionState, useState } from "react";
 import { deleteGroupAction, type OpState } from "@/app/operator/actions";
 import type { OverviewGroup } from "@/auth/operator";
+import type { OperatorPet } from "@/pet/data";
+import { PetRow } from "./pet-row";
 
 const when = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "없음";
 
 /** 그룹 하나: 구성원·연결 상태·거래 수·마지막 문자, 그룹장 닉네임을 입력해야 없앤다 */
-export function GroupCard({ group }: { group: OverviewGroup }) {
+export function GroupCard({ group, pet }: { group: OverviewGroup; pet?: OperatorPet }) {
   const owner = group.members.find((m) => m.role === "owner");
   const hasOperator = group.members.some((m) => m.isOperator);
   const [open, setOpen] = useState(false);
@@ -29,6 +31,7 @@ export function GroupCard({ group }: { group: OverviewGroup }) {
         ))}
       </ul>
       <p className="text-xs text-muted">거래 {group.txCount}건 · 마지막 문자 {when(group.lastMessageAt)}</p>
+      {pet && <PetRow groupId={group.id} pet={pet} />}
       {hasOperator ? (
         <p className="text-xs text-muted">운영자가 들어 있는 그룹은 없앨 수 없어요.</p>
       ) : open ? (

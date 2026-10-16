@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ChevronLeft } from "@/components/icons";
 import { redirect } from "next/navigation";
 import { operatorOverview } from "@/auth/operator";
+import { operatorPets } from "@/pet/data";
 import { GroupCard } from "@/components/operator/group-card";
 import { GrouplessRow } from "@/components/operator/groupless-row";
 import { InviteCard } from "@/components/operator/invite-card";
@@ -13,7 +14,8 @@ import { loadMe } from "@/lib/session";
 export default async function OperatorPage() {
   const { supabase, me } = await loadMe();
   if (!me.isOperator) redirect("/");
-  const [o, fxDate] = await Promise.all([operatorOverview(supabase), latestRateDate(supabase)]);
+  const [o, fxDate, pets] = await Promise.all([operatorOverview(supabase), latestRateDate(supabase), operatorPets(supabase)]);
+  const petOf = new Map(pets.map((p) => [p.groupId, p]));
 
   return (
     <main className="mx-auto flex w-full max-w-[480px] flex-col gap-4 px-4 pb-16">
@@ -33,7 +35,7 @@ export default async function OperatorPage() {
       <section className="flex flex-col gap-2">
         <h2 className="px-1 font-semibold">그룹</h2>
         {o.groups.length === 0 ? <p className="px-1 text-sm text-muted">아직 그룹이 없어요.</p> : (
-          <ul className="flex flex-col gap-2">{o.groups.map((g) => <GroupCard key={g.id} group={g} />)}</ul>
+          <ul className="flex flex-col gap-2">{o.groups.map((g) => <GroupCard key={g.id} group={g} pet={petOf.get(g.id)} />)}</ul>
         )}
       </section>
       <section className="flex flex-col gap-1">

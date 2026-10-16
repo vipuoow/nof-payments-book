@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { adminClient, createGroupFixture, createLoneUser, makeOperator } from "../tests/helpers/db";
-import { signIn } from "./support";
+import { petGroup, signIn } from "./support";
 
 const db = adminClient();
 // 테스트 DB에는 다른 테스트가 만든 그룹이 수천 개 쌓여 있어 운영자 화면이 느리다(운영은 최대 30명). 넉넉히 기다린다
@@ -68,4 +68,21 @@ test("가계부 없는 계정은 확인 뒤 지운다", async ({ page, context }
   await expect(page.getByTestId(`groupless-${lone.userId}`)).toHaveCount(0, slow);
   const { data } = await db.from("profiles").select("user_id").eq("user_id", lone.userId);
   expect(data).toEqual([]);
+});
+
+test("운영자는 그룹 카드에서 캐릭터 이름을 고친다(같은 애칭 규칙)", async ({ page, context }) => {
+  const g = await petGroup("e2e-op-pet");
+  await asOperator(page, context);
+  const card = page.getByTestId(`group-${g.groupId}`);
+  await expect(card).toContainText("캐릭터 드라코", slow);
+  await card.getByRole("button", { name: "캐릭터 이름 고치기" }).click();
+  await card.getByLabel("새 이름").fill(" ");
+  await card.getByRole("button", { name: "저장" }).click();
+  // 큰 화면에서는 역할로 찾는 확인이 처음 한 번 놓치는 일이 있어, 글자로 먼저 기다린다
+  await expect(card).toContainText("애칭을 입력해 주세요.", slow);
+  await expect(card.getByRole("alert")).toHaveText("애칭을 입력해 주세요.");
+  await card.getByLabel("새 이름").fill(" 용용 ");
+  await card.getByRole("button", { name: "저장" }).click();
+  await expect(card).toContainText("캐릭터 용용", slow);
+  await expect.poll(async () => (await db.from("group_pets").select("nickname").eq("group_id", g.groupId).single()).data?.nickname).toBe("용용");
 });

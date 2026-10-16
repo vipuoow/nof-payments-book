@@ -5,6 +5,7 @@ import { createServiceInvite } from "@/auth/groups";
 import { kstMonthDay } from "@/auth/invite-text";
 import { errorMessage } from "@/auth/messages";
 import { operatorDeleteAccount, operatorDeleteGroup } from "@/auth/operator";
+import { operatorRenamePet } from "@/pet/data";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 
@@ -35,6 +36,15 @@ export async function deleteGroupAction(groupId: string, _prev: OpState, formDat
 export async function deleteAccountAction(userId: string): Promise<OpState> {
   const supabase = await createSupabaseServerClient();
   const result = await operatorDeleteAccount(supabase, createAdminClient(), userId);
+  if (!result.ok) return { error: errorMessage(result.reason) };
+  revalidatePath("/operator");
+  return null;
+}
+
+/** 잘못 지은 캐릭터 이름 고치기(운영자만, 같은 애칭 규칙) */
+export async function renamePetAction(groupId: string, _prev: OpState, formData: FormData): Promise<OpState> {
+  const supabase = await createSupabaseServerClient();
+  const result = await operatorRenamePet(supabase, groupId, String(formData.get("nickname") ?? ""));
   if (!result.ok) return { error: errorMessage(result.reason) };
   revalidatePath("/operator");
   return null;
