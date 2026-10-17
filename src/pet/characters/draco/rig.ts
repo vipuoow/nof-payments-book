@@ -18,21 +18,22 @@ export const eggRig: Rig = {
   ],
 };
 
-/** 아기(정면). 날개는 등 뒤(몸통보다 뒤), 팔·머리는 앞. 꼬리 끝은 분홍 하트(불 없음) */
+/** 아기(정면). 날개는 등 뒤(몸통보다 뒤), 팔·머리는 앞. 꼬리 끝은 분홍 하트(불 없음).
+ * 숫자는 pnpm pet:compose(scripts/pet-compose/draco-baby.json)가 낸 rig.json 값이다. 그림을 바꾸면 다시 돌려 옮긴다 */
 export const babyRig: Rig = {
   id: "draco-baby",
   parts: [
-    { id: "wing-l", parent: "body", at: [-9, -20], pivot: [15, 12], size: [17, 15], z: 0, img: "wing-l" },
-    { id: "wing-r", parent: "body", at: [9, -20], pivot: [2, 12], size: [17, 15], z: 0, img: "wing-r" },
-    { id: "tail", parent: "body", at: [12, -4], pivot: [2, 8], size: [18, 10], z: 1, img: "tail" },
-    { id: "tail-tip", parent: "tail", at: [16, -2], pivot: [3, 6], size: [12, 11], z: 1, img: "tail-tip" },
-    { id: "leg-l", parent: "body", at: [-8, -2], pivot: [5, 2], size: [10, 10], z: 2, img: "leg-l" },
-    { id: "leg-r", parent: "body", at: [8, -2], pivot: [5, 2], size: [10, 10], z: 2, img: "leg-r" },
-    { id: "body", at: [0, -6], pivot: [17, 28], size: [34, 30], z: 3, img: "body" },
-    { id: "arm-l", parent: "body", at: [-14, -16], pivot: [8, 3], size: [10, 12], z: 5, img: "arm-l" },
-    { id: "arm-r", parent: "body", at: [14, -16], pivot: [2, 3], size: [10, 12], z: 5, img: "arm-r" },
-    { id: "head", parent: "body", at: [0, -24], pivot: [20, 34], size: [40, 36], z: 6, img: "head" },
-    { id: "eyes", parent: "head", at: [0, -18], pivot: [14, 5], size: [28, 10], z: 7, img: "eyes-open" },
-    { id: "mouth", parent: "head", at: [0, -8], pivot: [6, 3], size: [12, 7], z: 7, img: "mouth-smile" },
+    { id: "wing-l", parent: "body", at: [-9, -17.1], pivot: [10.5, 7.9], size: [11.6, 8.7], z: 0, img: "wing-l" },
+    { id: "wing-r", parent: "body", at: [9, -17.1], pivot: [1.1, 7.9], size: [11.6, 8.7], z: 0, img: "wing-r" },
+    { id: "tail", parent: "body", at: [9.8, -2.5], pivot: [2.1, 10.3], size: [14.9, 12.7], z: 1, img: "tail" },
+    { id: "tail-tip", parent: "tail", at: [10.6, -7.1], pivot: [2.8, 5.3], size: [7.1, 5.7], z: 1, img: "tail-tip" },
+    { id: "leg-l", parent: "body", at: [-8.3, -3.5], pivot: [5.3, 3.5], size: [9.9, 12.7], z: 2, img: "leg-l" },
+    { id: "leg-r", parent: "body", at: [8.3, -3.5], pivot: [4.6, 3.5], size: [9.9, 12.7], z: 2, img: "leg-r" },
+    { id: "body", at: [0, -5.7], pivot: [14.4, 21.5], size: [28.9, 22.2], z: 3, img: "body" },
+    { id: "arm-l", parent: "body", at: [-9.9, -20.9], pivot: [7.5, 1.9], size: [9.8, 14.7], z: 5, img: "arm-l" },
+    { id: "arm-r", parent: "body", at: [9.9, -20.9], pivot: [2.3, 1.6], size: [9.8, 13.9], z: 5, img: "arm-r" },
+    { id: "head", parent: "body", at: [0, -19.8], pivot: [21, 37.5], size: [41.2, 38.5], z: 6, img: "head" },
+    { id: "eyes", parent: "head", at: [0, -15.7], pivot: [15.5, 12.1], size: [31.8, 17.2], z: 7, img: "eyes-open" },
+    { id: "mouth", parent: "head", at: [0, -8.1], pivot: [9.2, 3.2], size: [17.4, 7.8], z: 7, img: "mouth-smile" },
   ],
 };

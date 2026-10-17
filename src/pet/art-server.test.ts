@@ -38,6 +38,10 @@ describe("petArt", () => {
   });
 
   it("그림을 적지 않은 단계는 임시 그림(null)", async () => {
-    expect(await petArt("draco", ["baby"])).toBeNull();
+    expect(await petArt("draco", ["teen"])).toBeNull();
+  });
+
+  it("아기 드라코 그림이 하나라도 없으면 missing", async () => {
+    expect(await petArt("draco", ["baby"])).toBe("missing");
   });
 });

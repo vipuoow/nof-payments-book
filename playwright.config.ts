@@ -3,11 +3,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 import { COMMON_FOLDER, commonEggArt } from "./src/pet/characters/common-art";
+import { dracoArt } from "./src/pet/characters/draco/art";
 
 // 로컬 Supabase 주소·키(.env.local)를 테스트 도우미와 개발 서버가 함께 쓴다
 process.loadEnvFile(".env.local");
 
-// 화면 테스트용 그림 폴더: 공통 알 그림을 1칸짜리 투명 webp로 채운다.
+// 화면 테스트용 그림 폴더: 공통 알 그림을 1칸짜리 투명 webp로 채운다. 아기 드라코 그림도.
 // 저장소의 media/(NAS 그림, 커밋하지 않음)가 없는 컴퓨터에서도 알이 "그림 없음"으로 사라지지 않게 한다.
 const E2E_MEDIA = join(tmpdir(), "nof-e2e-media");
 const TINY_WEBP = Buffer.from("UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==", "base64");
@@ -15,6 +16,12 @@ const TINY_WEBP = Buffer.from("UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA=="
 mkdirSync(join(E2E_MEDIA, "characters", COMMON_FOLDER), { recursive: true });
 for (const file of new Set(Object.values(commonEggArt))) {
   const path = join(E2E_MEDIA, "characters", COMMON_FOLDER, file);
+  if (!existsSync(path)) writeFileSync(path, TINY_WEBP);
+}
+// 아기 드라코 그림도 같은 식으로 채운다(적은 파일이 없으면 드라코가 홈에 뜨지 않는다)
+mkdirSync(join(E2E_MEDIA, "characters", "draco"), { recursive: true });
+for (const file of new Set(Object.values(dracoArt.baby ?? {}))) {
+  const path = join(E2E_MEDIA, "characters", "draco", file);
   if (!existsSync(path)) writeFileSync(path, TINY_WEBP);
 }
 // 테스트 코드(landing.spec 등)도 같은 폴더를 쓰도록 알린다
