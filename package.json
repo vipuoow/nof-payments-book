@@ -15,7 +15,8 @@
     "test:deploy": "sh tests/deploy/backup.test.sh && sh tests/deploy/compose.test.sh",
     "dev:setup": "sh scripts/setup-dev.sh",
     "dev:doctor": "sh scripts/doctor.sh",
-    "pet:assets": "node scripts/pet-assets.ts"
+    "pet:assets": "node scripts/pet-assets.ts",
+    "pet:compose": "node scripts/pet-compose.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

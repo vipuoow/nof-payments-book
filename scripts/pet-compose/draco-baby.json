@@ -1,0 +1,72 @@
+{
+  "canvas": 1024,
+  "k": 0.0707182,
+  "res": 4,
+  "ground": [512, 960],
+  "ref": "reference/draco/ref-front.png",
+  "images": {
+    "body": [{ "src": "reference/draco/parts-direct/raw/front-torso.png", "box": [330, 555, 694, 910], "fit": "s", "sx": 1.12 }],
+    "head": [{ "src": "reference/draco/gemini/front-head-base.png", "key": "chroma", "keepTop": 0.835, "box": [215, 60, 797, 625], "fit": "s" }],
+    "arm-l": [{ "src": "reference/draco/gemini/front-arm-right.png", "key": "chroma", "box": [266, 548, 404, 775], "fit": "s" }],
+    "arm-r": [{ "src": "reference/draco/gemini/front-arm-left.png", "key": "chroma", "flip": true, "box": [620, 548, 758, 775], "fit": "s" }],
+    "wing-l": [{ "src": "reference/draco/gemini/front-wing-right-folded.png", "key": "chroma", "flip": true, "box": [236, 520, 400, 655], "fit": "s" }],
+    "wing-r": [{ "src": "reference/draco/gemini/front-wing-right-folded.png", "key": "chroma", "box": [624, 520, 788, 655], "fit": "s" }],
+    "leg-l": [
+      { "src": "reference/draco/parts-direct/raw/front-thigh-right.png", "box": [340, 780, 440, 880], "fit": "h" },
+      { "src": "reference/draco/parts-direct/raw/front-shin-right.png", "box": [350, 840, 430, 920], "fit": "h" },
+      { "src": "reference/draco/parts-direct/raw/front-foot-right.png", "box": [320, 870, 460, 960] }
+    ],
+    "leg-r": [
+      { "src": "reference/draco/parts-direct/raw/front-thigh-left.png", "box": [584, 780, 684, 880], "fit": "h" },
+      { "src": "reference/draco/parts-direct/raw/front-shin-left.png", "box": [594, 840, 674, 920], "fit": "h" },
+      { "src": "reference/draco/parts-direct/raw/front-foot-left.png", "box": [564, 870, 704, 960] }
+    ],
+    "tail": [
+      { "src": "reference/draco/parts-direct/raw/front-tail-base.png", "box": [620, 790, 760, 880] },
+      { "src": "reference/draco/parts-direct/raw/front-tail-middle.png", "box": [700, 740, 800, 830] },
+      { "src": "reference/draco/parts-direct/raw/front-tail-tip.png", "box": [740, 700, 830, 770] }
+    ],
+    "tail-tip": [{ "src": "reference/draco/parts-direct/raw/tail-heart.png", "box": [760, 660, 860, 760], "fit": "s" }],
+    "eyes-open": [
+      { "src": "reference/draco/parts-direct/raw/front-eye-white-right.png", "box": [316, 306, 444, 450], "fit": "s" },
+      { "src": "reference/draco/parts-direct/raw/front-pupil-right.png", "box": [326, 314, 434, 442], "fit": "s" },
+      { "src": "reference/draco/parts-direct/raw/front-eyebrow-right.png", "box": [340, 238, 425, 262], "fit": "s" },
+      { "src": "reference/draco/parts-direct/raw/front-eye-white-left.png", "box": [580, 306, 708, 450], "fit": "s" },
+      { "src": "reference/draco/parts-direct/raw/front-pupil-left.png", "box": [590, 314, 698, 442], "fit": "s" },
+      { "src": "reference/draco/parts-direct/raw/front-eyebrow-left.png", "box": [599, 238, 684, 262], "fit": "s" }
+    ],
+    "eyes-happy": [{ "src": "reference/draco/gemini/face-happy.png", "key": "lines", "region": [300, 220, 730, 405], "whole": true, "box": [273, 207, 742, 409] }],
+    "eyes-closed": [
+      { "src": "reference/draco/gemini/face-happy.png", "key": "lines", "region": [300, 215, 730, 285], "whole": true, "box": [273, 202, 742, 278] },
+      { "src": "reference/draco/gemini/face-happy.png", "key": "lines", "region": [300, 320, 730, 418], "whole": true, "flipY": true, "box": [273, 328, 742, 435] }
+    ],
+    "eyes-angry": [{ "src": "reference/draco/gemini/face-angry.png", "key": "noskin", "region": [273, 207, 742, 440], "whole": true, "clear": [0.42, 0.8, 0.58, 1], "box": [273, 207, 742, 440] }],
+    "mouth-open": [{ "src": "reference/draco/parts-direct/raw/front-mouth-open.png", "box": [445, 440, 579, 530], "fit": "s" }],
+    "mouth-smile": [{ "src": "reference/draco/gemini/face-happy.png", "key": "lines", "region": [400, 455, 630, 535], "whole": true, "box": [382, 463, 633, 550] }],
+    "mouth-grit": [{ "src": "reference/draco/gemini/face-angry.png", "key": "noskin", "region": [382, 440, 633, 550], "whole": true, "box": [382, 440, 633, 550] }],
+    "mouth-o": [{ "src": "reference/draco/parts-direct/raw/front-mouth-open.png", "box": [445, 440, 579, 530], "fit": "s", "sx": 0.6 }]
+  },
+  "lidCut": { "name": "eyes-tired", "from": "eyes-open", "boxes": [[312, 300, 448, 450], [576, 300, 712, 450]], "ratio": 0.47, "color": [150, 62, 28] },
+  "shared": [
+    ["eyes-open", "eyes-happy", "eyes-closed", "eyes-angry", "eyes-tired"],
+    ["mouth-open", "mouth-smile", "mouth-grit", "mouth-o"]
+  ],
+  "rig": [
+    { "id": "wing-l", "parent": "body", "pivot": [385, 638], "z": 0, "img": "wing-l" },
+    { "id": "wing-r", "parent": "body", "pivot": [639, 638], "z": 0, "img": "wing-r" },
+    { "id": "tail", "parent": "body", "pivot": [650, 845], "z": 1, "img": "tail" },
+    { "id": "tail-tip", "parent": "tail", "pivot": [800, 745], "z": 1, "img": "tail-tip" },
+    { "id": "leg-l", "parent": "body", "pivot": [395, 830], "z": 2, "img": "leg-l" },
+    { "id": "leg-r", "parent": "body", "pivot": [629, 830], "z": 2, "img": "leg-r" },
+    { "id": "body", "pivot": [512, 880], "z": 3, "img": "body" },
+    { "id": "arm-l", "parent": "body", "pivot": [372, 585], "z": 5, "img": "arm-l" },
+    { "id": "arm-r", "parent": "body", "pivot": [652, 585], "z": 5, "img": "arm-r" },
+    { "id": "head", "parent": "body", "pivot": [512, 600], "z": 6, "img": "head" },
+    { "id": "eyes", "parent": "head", "pivot": [512, 378], "z": 7, "img": "eyes-open" },
+    { "id": "mouth", "parent": "head", "pivot": [512, 485], "z": 7, "img": "mouth-smile" }
+  ],
+  "compare": {
+    "body": ["wing-l", "wing-r", "tail", "tail-tip", "leg-l", "leg-r", "body", "arm-l", "arm-r", "head", "eyes-open", "mouth-smile"],
+    "faces": [["eyes-open", "mouth-smile"], ["eyes-happy", "mouth-smile"], ["eyes-angry", "mouth-grit"], ["eyes-tired", "mouth-open"], ["eyes-closed", "mouth-smile"]]
+  }
+}
