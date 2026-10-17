@@ -1,6 +1,6 @@
 # 아기 드라코 실제 그림 넣기와 제미나이 부품 안내 설계
 
-상태: 설계 확정, 품질 확인 반영(2026-10-17) · 바탕: `docs/superpowers/specs/2026-10-15-draco-character-design.md`(1-1 설계), 그림 안내 `docs/characters/draco/image-guide.md`
+상태: 구현 완료(2026-10-17) · 계획: `docs/superpowers/plans/2026-10-17-draco-real-art.md` · 바탕: `docs/superpowers/specs/2026-10-15-draco-character-design.md`(1-1 설계), 그림 안내 `docs/characters/draco/image-guide.md`
 
 **왜 하나**: 아기 드라코는 아직 코드로 그린 임시 도형이다. 받은 부품 초안(`reference/draco/parts-direct/raw`, 55장)이 낱장으로는 쓸 만하지만, 지금 뼈대(큰 부품 12개)보다 잘게 나뉘어 있고 몇 가지 표정 그림이 없다. 또 초안들은 같은 캔버스의 원래 자리에서 만들어지지 않아 조립하면 어긋난다(조립 비교 그림 `assembly-front-compare.png`).
 
