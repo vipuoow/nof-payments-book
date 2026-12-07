@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckButton, OFFLINE, type CheckButtonHandle } from "./check-button";
+import { CategoryBadge } from "./category-badge";
 import { ChevronLeft, CloseX } from "@/components/icons";
 import { useRouter } from "next/navigation";
 import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
@@ -126,9 +127,7 @@ export function TxDetail({
       {/* 작은 화면에서는 이 부분만 스크롤된다 */}
       <div className="min-h-0 flex-1 overflow-y-auto pb-6">
       <div className="lx-fade flex flex-col items-center gap-2 px-5 pb-5 pt-2 text-center">
-        <span aria-hidden className="grid h-16 w-16 place-items-center rounded-full bg-accent-soft text-xl font-extrabold text-accent">
-          {category ? category.slice(0, 1) : "?"}
-        </span>
+        <CategoryBadge id={tx.categoryId} choices={choices} size="lg" />
         <h2 className="text-[17px] font-semibold">{tx.merchant}</h2>
         <p className="tabular text-[32px] font-extrabold tracking-tight">
           {about}{formatWon(tx.amount)}원{tx.fx?.estimated && <span className="text-base font-semibold text-muted"> (예상)</span>}

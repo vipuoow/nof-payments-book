@@ -73,7 +73,7 @@
   --color-ok: var(--ok);
   --color-danger: var(--danger);
   --color-warning: var(--warning);
-  --font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
 }
 
 body {
@@ -87,6 +87,18 @@ body {
 .tabular {
   font-variant-numeric: tabular-nums;
 }
+
+/* 주의 안내(노랑): 연결 전 띠·예산 주의 줄. 글자는 밝은 바탕에서도 읽히는 진한 노랑(--lv-cau-t) */
+.tone-warn { background: color-mix(in srgb, var(--warning) 14%, var(--surface)); color: var(--lv-cau-t); }
+
+/* 거래 카테고리 표시: 둥근 네모, 카테고리마다 옅은 색(data-tone 0~5). 화면 모드마다 바탕(--surface)에 섞어 맞춘다 */
+.cat-badge { --tone: var(--accent); background: color-mix(in oklab, var(--tone) 14%, var(--surface)); color: color-mix(in oklab, var(--tone) 82%, var(--foreground)); }
+.cat-badge[data-tone="1"] { --tone: #d9773a; }
+.cat-badge[data-tone="2"] { --tone: #2a9384; }
+.cat-badge[data-tone="3"] { --tone: #c95577; }
+.cat-badge[data-tone="4"] { --tone: #3f86cf; }
+.cat-badge[data-tone="5"] { --tone: #7f913a; }
+.cat-badge.is-none { background: transparent; color: var(--muted); border: 1.5px dashed color-mix(in srgb, var(--muted) 45%, transparent); }
 
 /* 흰 카드: 모서리 20px, 안쪽 여백 20px */
 .card {

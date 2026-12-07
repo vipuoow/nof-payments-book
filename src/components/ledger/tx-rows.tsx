@@ -4,6 +4,7 @@ import { fxLabel } from "@/fx/rates";
 import { useEffect, useRef, useState } from "react";
 import { kstTime } from "@/ledger/month";
 import { formatWon } from "@/ledger/summary";
+import { CategoryBadge } from "./category-badge";
 import type { DayView, LedgerChoices, RowTx } from "./home-types";
 
 const OPEN_X = -76;
@@ -122,9 +123,7 @@ export function TxRows({
                       onOpen(t.id);
                     }}
                   >
-                    <span aria-hidden className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-[13px] font-bold ${category ? "bg-accent-soft text-accent" : "bg-accent-soft text-muted"}`}>
-                      {category ? category.slice(0, 1) : "?"}
-                    </span>
+                    <CategoryBadge id={t.categoryId} choices={choices} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[15px] font-semibold">{t.merchant}</span>
                       <span className="block truncate text-xs text-muted">

@@ -1,7 +1,8 @@
 import { budgetStatus, TOTAL, type BudgetLevel } from "@/ledger/budget";
 import { formatWon } from "@/ledger/summary";
 
-const TEXT: Record<BudgetLevel, string> = { ok: "", warn: "text-warning", over: "text-danger" };
+/** 주의는 노랑 바탕·진한 노랑 글자, 초과는 빨강 바탕·빨강 글자 */
+const TONE: Record<BudgetLevel, string> = { ok: "", warn: "tone-warn", over: "bg-danger/10 text-danger" };
 const pct = (ratio: number) => Math.round(ratio * 100);
 const left = (remaining: number) =>
   remaining >= 0 ? `${formatWon(remaining)}원 남음` : `${formatWon(-remaining)}원 초과`;
@@ -28,7 +29,7 @@ export function BudgetSummary({
   return (
     <section className="mt-3 flex flex-col gap-2">
       {warned.map((c) => (
-        <p key={c.id} data-testid="budget-category" className={`tabular truncate whitespace-nowrap rounded-xl bg-danger/10 px-3 py-2 text-sm ${TEXT[c.level]}`}>
+        <p key={c.id} data-testid="budget-category" className={`tabular truncate whitespace-nowrap rounded-xl px-3 py-2 text-sm ${TONE[c.level]}`}>
           {c.name} {pct(c.ratio)}% 썼어요 · {left(c.remaining)}
         </p>
       ))}

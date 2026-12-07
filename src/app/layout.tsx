@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { barColorOf, THEME_COOKIE, themeOf } from "@/lib/theme";
+// 글꼴: Pretendard(가변). 글자 범위별로 나뉜 파일이라 화면에 쓰인 글자 묶음만 받는다
+import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
